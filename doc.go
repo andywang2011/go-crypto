@@ -1,0 +1,11 @@
+// Package gocrypto is the root module for cryptographic primitives.
+//
+// Design constraints:
+//   - Caller builds and passes Config; no viper, no env reads inside packages
+//     (except secret/ref resolvers that explicitly resolve env:/file: refs).
+//   - New* constructors return interfaces; no package-level singletons.
+//   - No business logging orchestration; return error to the caller.
+//   - Does not import gin, go-app-kit, or any demo-* package.
+//
+// Subpackages: aead, keys, field, and (later) pwhash, sign, pgp, secret, suite.
+package gocrypto
