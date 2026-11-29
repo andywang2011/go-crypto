@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `secret` ref: resolver (env/file; kms/vault via Resolver)
+- `keys/kms` port + `keys/kms/fake`
+- `field.BlindIndexer` (versioned bN: indexes; Cipher.BlindIndex unchanged)
+- `cmd/recrypt` dry-run/batch/cursor CLI skeleton
+- `pwhash` argon2id + legacy sha256 + bcrypt verify
+- `sign` HMAC/Ed25519/ECDSA/RSA + CanonicalString
+- `pgp` (from go-libs/cryptox/pgp), `aesgcm`, `encrypt`, `suite` (global; gm reserved)
+
+
 ## [0.1.0] - 2026-11-29
 
 ### Added

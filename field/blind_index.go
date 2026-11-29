@@ -1,0 +1,66 @@
+package field
+
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"strconv"
+	"strings"
+)
+
+// BlindIndexer computes versioned blind indexes while remaining able to query
+// legacy unversioned Cipher.BlindIndex values.
+//
+// 待确认: Cipher.BlindIndex keeps the legacy hex output; use BlindIndexer when
+// migrating columns to versioned bN: prefixes.
+type BlindIndexer struct {
+	// Keys maps version number (1, 2, …) to HMAC key material (32 bytes).
+	Keys map[int][]byte
+	// Active is the version used by Index().
+	Active int
+}
+
+// Index returns "b<active>:" + hex(HMAC-SHA256(key, normalized)).
+func (b BlindIndexer) Index(normalized string) (string, error) {
+	key, ok := b.Keys[b.Active]
+	if !ok {
+		return "", fmt.Errorf("field: blind index active version %d missing", b.Active)
+	}
+	return formatBlind(b.Active, hmacHex(key, normalized)), nil
+}
+
+// Candidates returns all versioned indexes plus the legacy unversioned hex for
+// each key (using Active key for legacy to match Cipher.BlindIndex when keys align).
+func (b BlindIndexer) Candidates(normalized string) []string {
+	out := make([]string, 0, len(b.Keys)*2)
+	for ver, key := range b.Keys {
+		hx := hmacHex(key, normalized)
+		out = append(out, formatBlind(ver, hx))
+		out = append(out, hx) // legacy unversioned form for that key
+	}
+	return out
+}
+
+func formatBlind(ver int, hx string) string {
+	return "b" + strconv.Itoa(ver) + ":" + hx
+}
+
+func hmacHex(key []byte, normalized string) string {
+	mac := hmac.New(sha256.New, key)
+	_, _ = mac.Write([]byte(normalized))
+	return hex.EncodeToString(mac.Sum(nil))
+}
+
+// ParseBlindIndex splits a versioned or legacy blind index.
+func ParseBlindIndex(value string) (version int, hexDigest string, versioned bool) {
+	if strings.HasPrefix(value, "b") {
+		idx := strings.Index(value, ":")
+		if idx > 1 {
+			if ver, err := strconv.Atoi(value[1:idx]); err == nil {
+				return ver, value[idx+1:], true
+			}
+		}
+	}
+	return 0, value, false
+}

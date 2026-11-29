@@ -7,5 +7,5 @@
 //   - No business logging orchestration; return error to the caller.
 //   - Does not import gin, go-app-kit, or any demo-* package.
 //
-// Subpackages: aead, keys, field, and (later) pwhash, sign, pgp, secret, suite.
+// Subpackages: aead, keys, field, pwhash, sign, pgp, secret, suite, aesgcm, encrypt.
 package gocrypto
