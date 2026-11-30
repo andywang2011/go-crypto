@@ -1,11 +1,13 @@
-// Package suite selects algorithm families (global default; gm reserved).
+// Package suite selects algorithm families (global default; gm via blank import).
 //
-// Design constraints: gm is intentionally empty until a licensed SM2/SM3/SM4
-// implementation is evaluated (see docs/ADD_CRYPTO_ALGORITHM.md).
+// Design constraints: register suites with Register; import
+// _ "github.com/andywang2011/go-crypto/gm" to enable the GM suite.
 package suite
 
 import (
+	"errors"
 	"fmt"
+	"sync"
 
 	"github.com/andywang2011/go-crypto/aead"
 )
@@ -16,9 +18,13 @@ type ID string
 const (
 	// Global is the default international suite (AES-256-GCM / ChaCha20-Poly1305).
 	Global ID = "global"
-	// GM is reserved for Chinese commercial cryptography (SM*). Not implemented.
+	// GM is Chinese commercial cryptography (SM*). Requires blank-import of go-crypto/gm.
 	GM ID = "gm"
 )
+
+// ErrNotAvailable is returned when a suite ID is known but not registered
+// (e.g. GM without importing go-crypto/gm).
+var ErrNotAvailable = errors.New("suite: not available")
 
 // Suite exposes preferred algorithm IDs for a compliance profile.
 type Suite interface {
@@ -32,14 +38,38 @@ type globalSuite struct{}
 func (globalSuite) ID() ID            { return Global }
 func (globalSuite) FieldAEAD() string { return aead.IDAES256GCM }
 
-// Get returns a suite by ID.
-func Get(id ID) (Suite, error) {
-	switch id {
-	case Global, "":
-		return globalSuite{}, nil
-	case GM:
-		return nil, fmt.Errorf("suite: gm not implemented yet")
-	default:
-		return nil, fmt.Errorf("suite: unknown %q", id)
+var (
+	mu     sync.RWMutex
+	suites = map[ID]Suite{}
+)
+
+// Register adds a suite. Later registrations with the same ID replace earlier ones.
+func Register(s Suite) {
+	if s == nil {
+		panic("suite: Register nil")
 	}
+	mu.Lock()
+	defer mu.Unlock()
+	suites[s.ID()] = s
+}
+
+// Get returns a suite by ID. Empty ID resolves to Global.
+func Get(id ID) (Suite, error) {
+	if id == "" {
+		id = Global
+	}
+	mu.RLock()
+	s, ok := suites[id]
+	mu.RUnlock()
+	if ok {
+		return s, nil
+	}
+	if id == GM {
+		return nil, fmt.Errorf("%w: import _ %q to enable", ErrNotAvailable, "github.com/andywang2011/go-crypto/gm")
+	}
+	return nil, fmt.Errorf("suite: unknown %q", id)
+}
+
+func init() {
+	Register(globalSuite{})
 }
