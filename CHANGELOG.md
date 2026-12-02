@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- `field.New` rejects weak keys when `Env` is empty or not exactly `dev`, `test`, or `local` (S-022). `AllowInsecureDevKeys` is ignored for every other label, including production. Weak keys include identical bytes, arithmetic sequences, repeated blocks, Shannon entropy below 3.5 bits, and keys whose bytes are all printable ASCII.
+
 ### Changed
 
 - Removed the `go-libs` requirement from `go.mod` (S-084). The only import was in `pgp/pgp_test.go`; the test now uses this module's `pgp` package. `go-crypto` no longer depends on any other `go-*` module, which removes the `go-crypto` <-> `go-libs` module cycle. Tag `go-crypto` before `go-libs`.

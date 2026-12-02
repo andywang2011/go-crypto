@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"strings"
 
 	"github.com/andywang2011/go-crypto/aead"
@@ -42,12 +43,11 @@ type Config struct {
 	// Algorithm, when non-empty, selects an aead registry ID and writes env2 ciphertext.
 	// Empty keeps wire-compatible env1 / vN formats (default for rolling upgrades).
 	Algorithm string
-	// Env is an optional environment label (e.g. "prod", "dev"). Used with
-	// AllowInsecureDevKeys for fail-closed placeholder rejection.
+	// Env is an optional environment label. Empty, and any value other than
+	// "dev", "test", or "local" (case-insensitive), rejects weak keys.
 	Env string
-	// AllowInsecureDevKeys permits known weak / placeholder keys when Env is "dev"
-	// or empty with this flag set. When Env is "prod" (or any non-dev value) and
-	// this flag is false, weak keys are rejected.
+	// AllowInsecureDevKeys permits weak keys only when Env is dev, test, or local.
+	// The flag is ignored for every other label, including empty and production.
 	AllowInsecureDevKeys bool
 }
 
@@ -121,41 +121,97 @@ func rejectInsecureKey(cfg Config, name string, key []byte) error {
 }
 
 func shouldRejectWeak(cfg Config) bool {
-	env := strings.ToLower(strings.TrimSpace(cfg.Env))
-	if env == "" {
-		// 待确认: empty Env keeps legacy permissive behavior for existing callers.
-		return false
-	}
-	if env == "dev" || env == "test" || env == "local" {
+	switch strings.ToLower(strings.TrimSpace(cfg.Env)) {
+	case "dev", "test", "local":
 		return !cfg.AllowInsecureDevKeys
+	default:
+		return true
 	}
-	// prod and any other label: reject unless explicitly allowed (should not be).
-	return !cfg.AllowInsecureDevKeys
 }
 
+// lowEntropyBits is the Shannon-entropy ceiling for a weak key.
+// 32 uniform random bytes sit near 5 bits; a repeated 8-byte block is 3.
+const lowEntropyBits = 3.5
+
 func isWeakKey(key []byte) bool {
+	if len(key) == 0 || allBytesEqual(key) || isArithmetic(key) || isRepeatingBlock(key) || allPrintableASCII(key) {
+		return true
+	}
+	return shannonEntropy(key) < lowEntropyBits
+}
+
+func allBytesEqual(key []byte) bool {
+	for i := 1; i < len(key); i++ {
+		if key[i] != key[0] {
+			return false
+		}
+	}
+	return true
+}
+
+func isArithmetic(key []byte) bool {
+	if len(key) < 2 {
+		return true
+	}
+	delta := int(key[1]) - int(key[0])
+	for i := 2; i < len(key); i++ {
+		if int(key[i])-int(key[i-1]) != delta {
+			return false
+		}
+	}
+	return true
+}
+
+func isRepeatingBlock(key []byte) bool {
+	n := len(key)
+	for period := 1; period <= n/2; period++ {
+		if n%period != 0 {
+			continue
+		}
+		repeated := true
+		for i := period; i < n; i++ {
+			if key[i] != key[i%period] {
+				repeated = false
+				break
+			}
+		}
+		if repeated {
+			return true
+		}
+	}
+	return false
+}
+
+func allPrintableASCII(key []byte) bool {
 	if len(key) == 0 {
 		return true
 	}
-	allSame := true
-	for i := 1; i < len(key); i++ {
-		if key[i] != key[0] {
-			allSame = false
-			break
+	for _, b := range key {
+		if b < 0x20 || b > 0x7e {
+			return false
 		}
 	}
-	if allSame {
-		return true
+	return true
+}
+
+func shannonEntropy(key []byte) float64 {
+	if len(key) == 0 {
+		return 0
 	}
-	// Sample-config style ascending bytes starting at 0/1 (demo placeholders).
-	asc := true
-	for i := range key {
-		if key[i] != byte(i) && key[i] != byte(i+1) {
-			asc = false
-			break
+	var freq [256]int
+	for _, b := range key {
+		freq[b]++
+	}
+	n := float64(len(key))
+	var h float64
+	for _, c := range freq {
+		if c == 0 {
+			continue
 		}
+		p := float64(c) / n
+		h -= p * math.Log2(p)
 	}
-	return asc
+	return h
 }
 
 // Encrypt implements Cipher. With KeyProvider set, writes envelope; otherwise v1.

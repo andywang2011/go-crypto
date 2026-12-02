@@ -7,10 +7,14 @@ import (
 )
 
 func testKey(seed byte) []byte {
-	k := make([]byte, 32)
-	for i := range k {
-		k[i] = seed + byte(i)
+	k := []byte{
+		0xa3, 0x1f, 0x6c, 0x90, 0xd4, 0x27, 0xbb, 0x58,
+		0x0e, 0x73, 0xc1, 0x4a, 0x96, 0xe2, 0x15, 0x8d,
+		0x3b, 0xf7, 0x62, 0x09, 0xce, 0x41, 0x7a, 0xd8,
+		0x54, 0xab, 0x19, 0x6e, 0x83, 0x2c, 0xf0, 0x5d,
 	}
+	k[0] ^= seed
+	k[31] ^= seed << 1
 	return k
 }
 
@@ -62,12 +66,16 @@ func TestFailClosedWeakKeys(t *testing.T) {
 		t.Fatal("expected reject weak key in prod")
 	}
 	cfg.AllowInsecureDevKeys = true
-	if _, err := New(cfg); err != nil {
-		t.Fatal(err)
+	if _, err := New(cfg); err == nil {
+		t.Fatal("prod must ignore AllowInsecureDevKeys")
 	}
-	// empty Env: permissive (legacy)
 	cfg.Env = ""
 	cfg.AllowInsecureDevKeys = false
+	if _, err := New(cfg); err == nil {
+		t.Fatal("empty Env must reject a weak key")
+	}
+	cfg.Env = "dev"
+	cfg.AllowInsecureDevKeys = true
 	if _, err := New(cfg); err != nil {
 		t.Fatal(err)
 	}

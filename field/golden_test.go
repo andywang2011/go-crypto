@@ -58,16 +58,22 @@ func TestGoldenVectors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Golden vectors were built with sequential sample keys. Load them only
+	// with the dev opt-in; production rejects those keys.
 	cV1 := mustNew(t, Config{
-		Keys:          keys,
-		ActiveKey:     gf.ActiveKey,
-		BlindIndexKey: bik,
+		Keys:                 keys,
+		ActiveKey:            gf.ActiveKey,
+		BlindIndexKey:        bik,
+		Env:                  "dev",
+		AllowInsecureDevKeys: true,
 	})
 	cEnv := mustNew(t, Config{
-		Keys:          keys,
-		ActiveKey:     gf.ActiveKey,
-		BlindIndexKey: bik,
-		KeyProvider:   kek,
+		Keys:                 keys,
+		ActiveKey:            gf.ActiveKey,
+		BlindIndexKey:        bik,
+		KeyProvider:          kek,
+		Env:                  "dev",
+		AllowInsecureDevKeys: true,
 	})
 	for _, v := range gf.Vectors {
 		var c Cipher
