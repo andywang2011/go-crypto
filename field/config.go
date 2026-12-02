@@ -384,6 +384,9 @@ func (c *aesCipher) decryptEnvelope(payload []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	if len(dek) != aesKeySize {
+		return nil, errors.New("field: env1 DEK must be 32 bytes")
+	}
 	block, err := aes.NewCipher(dek)
 	if err != nil {
 		return nil, err
@@ -426,6 +429,9 @@ func (c *aesCipher) decryptEnv2(payload []byte) ([]byte, error) {
 	dek, err := c.kp.Unwrap(edek)
 	if err != nil {
 		return nil, err
+	}
+	if len(dek) != alg.KeySize() {
+		return nil, fmt.Errorf("field: env2 DEK length %d does not match %s", len(dek), algID)
 	}
 	aeadInst, err := alg.New(dek)
 	if err != nil {

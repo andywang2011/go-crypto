@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `pwhash` argon2id verification no longer trusts the stored hash shape (S-016). The hash segment must be exactly 32 bytes; the KDF output length is fixed at 32 instead of being taken from storage, so an empty segment no longer panics and a truncated segment can no longer shrink the comparison. Non-positive or unparsable `m`/`t`/`p`, bad base64, wrong segment count, or an unsupported version return the new `ErrMalformedHash` (previously `false, nil`).
 - `field.New` rejects weak keys when `Env` is empty or not exactly `dev`, `test`, or `local` (S-022). `AllowInsecureDevKeys` is ignored for every other label, including production. Weak keys include identical bytes, arithmetic sequences, repeated blocks, Shannon entropy below 3.5 bits, and keys whose bytes are all printable ASCII.
 
+### Fixed
+
+- `field.LocalKEKProvider` now wraps and unwraps 16-byte DEKs as well as 32-byte ones, so env2 field encryption with the GM suite (`sm4gcm`) works with a local KEK (S-102). Other sizes are still rejected. After unwrapping, env1 requires a 32-byte DEK and env2 requires the length declared by the algorithm. The KEK stays AES-256-GCM. Cloud KMS adapters are unchanged.
+
 ### Changed
 
 - **Breaking:** `pwhash.Verify` and `(*Hasher).Verify` now return `(ok, needsUpgrade bool, err error)` instead of silently dropping `ErrBusy`, `ErrParamsTooLarge`, and `ErrMalformedHash` (S-016).
