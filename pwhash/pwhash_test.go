@@ -48,9 +48,9 @@ func TestGoldenFixedSalt(t *testing.T) {
 
 func TestLegacySHA256(t *testing.T) {
 	legacy := pwhash.LegacySHA256("secret", "salt1")
-	ok, up := pwhash.Verify("secret", legacy, "salt1")
-	if !ok || !up {
-		t.Fatalf("ok=%v up=%v", ok, up)
+	ok, up, err := pwhash.Verify("secret", legacy, "salt1")
+	if err != nil || !ok || !up {
+		t.Fatalf("ok=%v up=%v err=%v", ok, up, err)
 	}
 }
 
