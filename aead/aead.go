@@ -24,13 +24,17 @@ var (
 	algs = map[string]Algorithm{}
 )
 
-// Register adds an algorithm. Later registrations with the same ID replace earlier ones.
+// Register adds an algorithm. It panics on a nil algorithm or a duplicate ID, so
+// a later import cannot replace the cipher behind existing ciphertexts.
 func Register(a Algorithm) {
 	if a == nil {
 		panic("aead: Register nil")
 	}
 	mu.Lock()
 	defer mu.Unlock()
+	if _, ok := algs[a.ID()]; ok {
+		panic("aead: duplicate algorithm " + a.ID())
+	}
 	algs[a.ID()] = a
 }
 

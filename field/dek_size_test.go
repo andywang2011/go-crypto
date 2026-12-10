@@ -1,6 +1,7 @@
 package field
 
 import (
+	"sync"
 	"bytes"
 	"crypto/aes"
 	"crypto/cipher"
@@ -63,8 +64,10 @@ func TestLocalKEKRejectsUnsupportedDEKSize(t *testing.T) {
 	}
 }
 
+var registerTestAES128 = sync.OnceFunc(func() { aead.Register(aes128gcmTest{}) })
+
 func TestEnv2RoundTripWithSixteenByteAlgorithm(t *testing.T) {
-	aead.Register(aes128gcmTest{})
+	registerTestAES128()
 	kp, err := NewLocalKEKProvider(randBytes(t, 32))
 	if err != nil {
 		t.Fatal(err)
