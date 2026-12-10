@@ -1,11 +1,11 @@
 package field
 
 import (
-	"sync"
 	"bytes"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
+	"sync"
 	"testing"
 
 	"github.com/andywang2011/go-crypto/aead"
