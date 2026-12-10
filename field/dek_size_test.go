@@ -73,11 +73,11 @@ func TestEnv2RoundTripWithSixteenByteAlgorithm(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	enc, err := c.Encrypt([]byte("13800138000"))
+	enc, err := c.Encrypt([]byte("13800138000"), "test.column")
 	if err != nil {
 		t.Fatalf("Encrypt: %v", err)
 	}
-	plain, err := c.Decrypt(enc)
+	plain, err := c.Decrypt(enc, "test.column")
 	if err != nil || string(plain) != "13800138000" {
 		t.Fatalf("Decrypt: %q err=%v", plain, err)
 	}
@@ -97,11 +97,11 @@ func TestEnv1RejectsSixteenByteDEK(t *testing.T) {
 	if err != nil {
 		t.Skipf("Wrap rejects 16-byte DEK: %v", err)
 	}
-	nonce, ct, err := gcmSeal(dek, []byte("x"))
+	nonce, ct, err := gcmSeal(dek, []byte("x"), additionalData(envelopeVer, "", "test.column"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.(*aesCipher).decryptEnvelope(encodeEnvelopePayload(edek, nonce, ct)); err == nil {
+	if _, err := c.(*aesCipher).decryptEnvelope(encodeEnvelopePayload(edek, nonce, ct), "test.column"); err == nil {
 		t.Fatal("env1 accepted a 16-byte DEK (AES-128) instead of requiring AES-256")
 	}
 }

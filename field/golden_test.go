@@ -8,6 +8,9 @@ import (
 	"testing"
 )
 
+// goldenAAD is the context every golden vector was written with.
+const goldenAAD = "golden.column"
+
 type goldenVector struct {
 	Name       string `json:"name"`
 	PlainHex   string `json:"plain_hex"`
@@ -82,7 +85,7 @@ func TestGoldenVectors(t *testing.T) {
 		} else {
 			c = cV1
 		}
-		got, err := c.Decrypt(v.Ciphertext)
+		got, err := c.Decrypt(v.Ciphertext, goldenAAD)
 		if err != nil {
 			t.Fatalf("%s decrypt: %v", v.Name, err)
 		}

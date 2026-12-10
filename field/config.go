@@ -224,22 +224,25 @@ func shannonEntropy(key []byte) float64 {
 }
 
 // Encrypt implements Cipher. With KeyProvider set, writes envelope; otherwise v1.
-func (c *aesCipher) Encrypt(plain []byte) (string, error) {
+func (c *aesCipher) Encrypt(plain []byte, aad string) (string, error) {
+	if aad == "" {
+		return "", ErrMissingAAD
+	}
 	if c.kp != nil {
 		if c.algID != "" {
-			return c.encryptEnv2(plain)
+			return c.encryptEnv2(plain, aad)
 		}
-		return c.encryptV2(plain)
+		return c.encryptV2(plain, aad)
 	}
-	return c.encryptV1(plain)
+	return c.encryptV1(plain, aad)
 }
 
-func (c *aesCipher) encryptV1(plain []byte) (string, error) {
+func (c *aesCipher) encryptV1(plain []byte, aad string) (string, error) {
 	key, ok := c.keys[c.activeKey]
 	if !ok {
 		return "", fmt.Errorf("field: active key %q not found", c.activeKey)
 	}
-	nonce, ct, err := gcmSeal(key, plain)
+	nonce, ct, err := gcmSeal(key, plain, additionalData("v", c.activeKey, aad))
 	if err != nil {
 		return "", err
 	}
@@ -247,7 +250,7 @@ func (c *aesCipher) encryptV1(plain []byte) (string, error) {
 	return c.activeKey + versionSep + base64.RawStdEncoding.EncodeToString(payload), nil
 }
 
-func (c *aesCipher) encryptV2(plain []byte) (string, error) {
+func (c *aesCipher) encryptV2(plain []byte, aad string) (string, error) {
 	dek := make([]byte, aesKeySize)
 	if _, err := io.ReadFull(rand.Reader, dek); err != nil {
 		return "", err
@@ -259,7 +262,7 @@ func (c *aesCipher) encryptV2(plain []byte) (string, error) {
 	if len(edek) > 0xffff {
 		return "", errors.New("field: edek too large")
 	}
-	nonce, ct, err := gcmSeal(dek, plain)
+	nonce, ct, err := gcmSeal(dek, plain, additionalData(envelopeVer, "", aad))
 	if err != nil {
 		return "", err
 	}
@@ -267,7 +270,7 @@ func (c *aesCipher) encryptV2(plain []byte) (string, error) {
 	return envelopeVer + versionSep + base64.RawStdEncoding.EncodeToString(body), nil
 }
 
-func (c *aesCipher) encryptEnv2(plain []byte) (string, error) {
+func (c *aesCipher) encryptEnv2(plain []byte, aad string) (string, error) {
 	alg, err := aead.Get(c.algID)
 	if err != nil {
 		return "", err
@@ -288,7 +291,7 @@ func (c *aesCipher) encryptEnv2(plain []byte) (string, error) {
 	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
 		return "", err
 	}
-	ct := aeadInst.Seal(nil, nonce, plain, nil)
+	ct := aeadInst.Seal(nil, nonce, plain, additionalData(envelopeVer2, c.algID, aad))
 	// env2 body: uint16(len(algID)) | algID | uint16(len(edek)) | edek | nonce | ct
 	algID := []byte(c.algID)
 	body := make([]byte, 2+len(algID)+2+len(edek)+len(nonce)+len(ct))
@@ -306,7 +309,7 @@ func (c *aesCipher) encryptEnv2(plain []byte) (string, error) {
 	return envelopeVer2 + versionSep + base64.RawStdEncoding.EncodeToString(body), nil
 }
 
-func gcmSeal(key, plain []byte) (nonce, ct []byte, err error) {
+func gcmSeal(key, plain, ad []byte) (nonce, ct []byte, err error) {
 	block, err := aes.NewCipher(key)
 	if err != nil {
 		return nil, nil, err
@@ -319,7 +322,7 @@ func gcmSeal(key, plain []byte) (nonce, ct []byte, err error) {
 	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
 		return nil, nil, err
 	}
-	ct = gcm.Seal(nil, nonce, plain, nil)
+	ct = gcm.Seal(nil, nonce, plain, ad)
 	return nonce, ct, nil
 }
 
@@ -341,22 +344,25 @@ func parseVersionAndPayload(enc string) (version string, payload []byte, err err
 }
 
 // Decrypt implements Cipher. Supports legacy v1 labels, env1, and env2.
-func (c *aesCipher) Decrypt(enc string) ([]byte, error) {
+func (c *aesCipher) Decrypt(enc, aad string) ([]byte, error) {
+	if aad == "" {
+		return nil, ErrMissingAAD
+	}
 	version, payload, err := parseVersionAndPayload(enc)
 	if err != nil {
 		return nil, err
 	}
 	switch version {
 	case envelopeVer:
-		return c.decryptEnvelope(payload)
+		return c.decryptEnvelope(payload, aad)
 	case envelopeVer2:
-		return c.decryptEnv2(payload)
+		return c.decryptEnv2(payload, aad)
 	default:
-		return c.decryptLegacy(version, payload)
+		return c.decryptVersioned(version, payload, aad)
 	}
 }
 
-func (c *aesCipher) decryptLegacy(version string, payload []byte) ([]byte, error) {
+func (c *aesCipher) decryptVersioned(version string, payload []byte, aad string) ([]byte, error) {
 	if len(payload) < nonceSize+1 {
 		return nil, errors.New("field: ciphertext too short")
 	}
@@ -374,14 +380,14 @@ func (c *aesCipher) decryptLegacy(version string, payload []byte) ([]byte, error
 	}
 	nonce := payload[:nonceSize]
 	ciphertext := payload[nonceSize:]
-	plain, err := gcm.Open(nil, nonce, ciphertext, nil)
+	plain, err := gcm.Open(nil, nonce, ciphertext, additionalData("v", version, aad))
 	if err != nil {
 		return nil, fmt.Errorf("field: decrypt: %w", err)
 	}
 	return plain, nil
 }
 
-func (c *aesCipher) decryptEnvelope(payload []byte) ([]byte, error) {
+func (c *aesCipher) decryptEnvelope(payload []byte, aad string) ([]byte, error) {
 	if c.kp == nil {
 		return nil, errors.New("field: env1 ciphertext requires KeyProvider")
 	}
@@ -404,14 +410,14 @@ func (c *aesCipher) decryptEnvelope(payload []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	plain, err := gcm.Open(nil, nonce, ciphertext, nil)
+	plain, err := gcm.Open(nil, nonce, ciphertext, additionalData(envelopeVer, "", aad))
 	if err != nil {
 		return nil, fmt.Errorf("field: decrypt env1: %w", err)
 	}
 	return plain, nil
 }
 
-func (c *aesCipher) decryptEnv2(payload []byte) ([]byte, error) {
+func (c *aesCipher) decryptEnv2(payload []byte, aad string) ([]byte, error) {
 	if c.kp == nil {
 		return nil, errors.New("field: env2 ciphertext requires KeyProvider")
 	}
@@ -452,7 +458,7 @@ func (c *aesCipher) decryptEnv2(payload []byte) ([]byte, error) {
 	}
 	nonce := payload[off : off+ns]
 	ct := payload[off+ns:]
-	plain, err := aeadInst.Open(nil, nonce, ct, nil)
+	plain, err := aeadInst.Open(nil, nonce, ct, additionalData(envelopeVer2, algID, aad))
 	if err != nil {
 		return nil, fmt.Errorf("field: decrypt env2: %w", err)
 	}

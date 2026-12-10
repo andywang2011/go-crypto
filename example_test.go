@@ -25,11 +25,11 @@ func Example() {
 	if err != nil {
 		panic(err)
 	}
-	enc, err := c.Encrypt([]byte("hello"))
+	enc, err := c.Encrypt([]byte("hello"), "test.column")
 	if err != nil {
 		panic(err)
 	}
-	plain, err := c.Decrypt(enc)
+	plain, err := c.Decrypt(enc, "test.column")
 	if err != nil {
 		panic(err)
 	}

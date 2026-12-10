@@ -29,11 +29,11 @@ func TestGMSuiteFieldEnv2WithLocalKEK(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	enc, err := c.Encrypt([]byte("13800138000"))
+	enc, err := c.Encrypt([]byte("13800138000"), "test.column")
 	if err != nil {
 		t.Fatalf("GM field Encrypt: %v", err)
 	}
-	plain, err := c.Decrypt(enc)
+	plain, err := c.Decrypt(enc, "test.column")
 	if err != nil || string(plain) != "13800138000" {
 		t.Fatalf("GM field Decrypt: %q err=%v", plain, err)
 	}

@@ -88,14 +88,14 @@ func TestEncryptDecryptRoundtrip(t *testing.T) {
 		BlindIndexKey: testKey(9),
 	})
 	plain := []byte("sensitive-user-data-123")
-	enc, err := c.Encrypt(plain)
+	enc, err := c.Encrypt(plain, "test.column")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.HasPrefix(enc, "v1:") {
 		t.Fatalf("ciphertext prefix = %q", enc[:3])
 	}
-	got, err := c.Decrypt(enc)
+	got, err := c.Decrypt(enc, "test.column")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,14 +115,14 @@ func TestEnvelopeAndEnv2(t *testing.T) {
 		Keys:          map[string][]byte{"v1": testKey(1)},
 		ActiveKey:     "v1",
 	})
-	enc, err := c.Encrypt([]byte("super-secret"))
+	enc, err := c.Encrypt([]byte("super-secret"), "test.column")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.HasPrefix(enc, "env1:") {
 		t.Fatalf("want env1, got %q", enc)
 	}
-	plain, err := c.Decrypt(enc)
+	plain, err := c.Decrypt(enc, "test.column")
 	if err != nil || string(plain) != "super-secret" {
 		t.Fatalf("env1 roundtrip: %q %v", plain, err)
 	}
@@ -134,19 +134,19 @@ func TestEnvelopeAndEnv2(t *testing.T) {
 		ActiveKey:     "v1",
 		Algorithm:     "aes256gcm",
 	})
-	enc2, err := c2.Encrypt([]byte("env2-secret"))
+	enc2, err := c2.Encrypt([]byte("env2-secret"), "test.column")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.HasPrefix(enc2, "env2:") {
 		t.Fatalf("want env2, got %q", enc2)
 	}
-	plain2, err := c2.Decrypt(enc2)
+	plain2, err := c2.Decrypt(enc2, "test.column")
 	if err != nil || string(plain2) != "env2-secret" {
 		t.Fatalf("env2: %q %v", plain2, err)
 	}
 	// env1 still decrypts on env2-capable cipher
-	if _, err := c2.Decrypt(enc); err != nil {
+	if _, err := c2.Decrypt(enc, "test.column"); err != nil {
 		t.Fatal(err)
 	}
 }

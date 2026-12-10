@@ -17,33 +17,41 @@ go get github.com/andywang2011/go-crypto@v0.1.0
 package main
 
 import (
+	"encoding/hex"
 	"fmt"
+	"os"
 
 	"github.com/andywang2011/go-crypto/field"
 )
 
 func main() {
-	key := make([]byte, 32)
-	for i := range key {
-		key[i] = byte(i + 3)
-	}
+	// Two independent 32-byte keys from your secret store (openssl rand -hex 32).
+	key, blindKey := loadKey("FIELD_KEY"), loadKey("BLIND_INDEX_KEY")
 	c, err := field.New(field.Config{
 		Keys:          map[string][]byte{"v1": key},
 		ActiveKey:     "v1",
-		BlindIndexKey: key,
+		BlindIndexKey: blindKey,
 	})
 	if err != nil {
 		panic(err)
 	}
-	enc, err := c.Encrypt([]byte("hello"))
+	enc, err := c.Encrypt([]byte("hello"), "member.nickname") // aad: where the value lives
 	if err != nil {
 		panic(err)
 	}
-	plain, err := c.Decrypt(enc)
+	plain, err := c.Decrypt(enc, "member.nickname")
 	if err != nil {
 		panic(err)
 	}
 	fmt.Println(string(plain))
+}
+
+func loadKey(name string) []byte {
+	key, err := hex.DecodeString(os.Getenv(name))
+	if err != nil {
+		panic(err)
+	}
+	return key
 }
 ```
 
