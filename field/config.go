@@ -1,6 +1,7 @@
 package field
 
 import (
+	"bytes"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/hmac"
@@ -35,7 +36,8 @@ type Config struct {
 	Keys map[string][]byte
 	// ActiveKey is the version label used for v1 encryption when KeyProvider is nil.
 	ActiveKey string
-	// BlindIndexKey is the 32-byte HMAC key for blind indexes.
+	// BlindIndexKey is the 32-byte HMAC key for blind indexes. It must differ
+	// from every entry in Keys and from a LocalKEKProvider's KEK.
 	BlindIndexKey []byte
 	// KeyProvider enables envelope (env1) encryption. When set, Encrypt writes env1
 	// unless Algorithm is non-empty (then env2).
@@ -75,12 +77,19 @@ func New(cfg Config) (Cipher, error) {
 		if err := rejectInsecureKey(cfg, "Keys["+ver+"]", key); err != nil {
 			return nil, err
 		}
+		if bytes.Equal(key, bik) {
+			return nil, fmt.Errorf("field: BlindIndexKey must differ from Keys[%s]", ver)
+		}
 		k := make([]byte, aesKeySize)
 		copy(k, key)
 		keys[ver] = k
 	}
 	if err := rejectInsecureKey(cfg, "BlindIndexKey", bik); err != nil {
 		return nil, err
+	}
+
+	if local, ok := cfg.KeyProvider.(*LocalKEKProvider); ok && bytes.Equal(local.kek, bik) {
+		return nil, errors.New("field: BlindIndexKey must differ from the local KEK")
 	}
 
 	if cfg.KeyProvider == nil {

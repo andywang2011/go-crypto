@@ -15,11 +15,18 @@ func strongKey() []byte {
 	}
 }
 
+// strongBlindKey is independent of strongKey (the two may not be equal).
+func strongBlindKey() []byte {
+	k := strongKey()
+	k[0] ^= 0xff
+	return k
+}
+
 func cfgWith(env string, allow bool, key []byte) Config {
 	return Config{
 		Keys:                 map[string][]byte{"v1": key},
 		ActiveKey:            "v1",
-		BlindIndexKey:        strongKey(),
+		BlindIndexKey:        strongBlindKey(),
 		Env:                  env,
 		AllowInsecureDevKeys: allow,
 	}
