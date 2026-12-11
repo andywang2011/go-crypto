@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-11
+
+### Changed
+- Requires go-crypto@v0.3.0.
+
 ## [0.1.0] - 2026-11-30
 
 ### Added
