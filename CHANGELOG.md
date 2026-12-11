@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- S-102: `keys.LocalKEKProvider` wraps 16-byte DEKs too, like `field.LocalKEKProvider`.
 - `field.LocalKEKProvider` now wraps and unwraps 16-byte DEKs as well as 32-byte ones, so env2 field encryption with the GM suite (`sm4gcm`) works with a local KEK (S-102). Other sizes are still rejected. After unwrapping, env1 requires a 32-byte DEK and env2 requires the length declared by the algorithm. The KEK stays AES-256-GCM. Cloud KMS adapters are unchanged.
 
 ### Changed
