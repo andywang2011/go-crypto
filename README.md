@@ -8,7 +8,7 @@ Cryptographic primitives: AEAD registry, key wrapping, and field encryption.
 ## Install
 
 ```bash
-go get github.com/andywang2011/go-crypto@v0.1.0
+go get github.com/andywang2011/go-crypto@latest
 ```
 
 ## Quick start
