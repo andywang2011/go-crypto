@@ -20,10 +20,10 @@ import (
 )
 
 type row struct {
-	ID               string `json:"id"`
-	Ciphertext       string `json:"ciphertext"`
-	BlindNormalized  string `json:"blind_normalized"`
-	BlindIndex       string `json:"blind_index,omitempty"`
+	ID              string `json:"id"`
+	Ciphertext      string `json:"ciphertext"`
+	BlindNormalized string `json:"blind_normalized"`
+	BlindIndex      string `json:"blind_index,omitempty"`
 }
 
 func main() {
