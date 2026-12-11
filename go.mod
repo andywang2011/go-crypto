@@ -4,7 +4,6 @@ go 1.27.4
 
 require (
 	github.com/ProtonMail/go-crypto v1.5.2
-	github.com/andywang2011/go-libs v0.2.1
 	golang.org/x/crypto v0.58.0
 )
 

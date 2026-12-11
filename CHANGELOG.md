@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (breaking)
+
+- `suite.Register` panics on a duplicate ID, like `aead.Register` (P2 B28).
+- Removed `cmd/recrypt`. It never re-encrypted anything and its dry run printed the normalized plaintext (P2 B94).
+
+### Security
+
+- **Breaking:** `aead.Register` panics on a duplicate ID instead of replacing the algorithm (ARC-004).
+- `sign.CanonicalString` percent-encodes `%`, `&`, `=` (SEC-011).
+- `field.NormalizePhoneE164` / `NormalizeEmail` fold full-width characters and non-ASCII digits (I18-001). Blind indexes of values stored in those forms change.
+- **Breaking:** `field.Cipher.Encrypt` and `Decrypt` take a required `aad` string (SEC-009). It is authenticated together with the format and key label / algorithm ID, so a ciphertext only decrypts where it was written. Empty `aad` returns `ErrMissingAAD`; `field.Context` builds unambiguous multi-part values. Ciphertexts written without an aad no longer decrypt: re-create or re-encrypt them. Blind indexes are unchanged.
+- **Breaking:** `field.New` rejects a `BlindIndexKey` that equals any entry in `Keys` or the `LocalKEKProvider` KEK, in every environment (ADV-005).
+- `pwhash` argon2id verification no longer trusts the stored hash shape (S-016). The hash segment must be exactly 32 bytes; the KDF output length is fixed at 32 instead of being taken from storage, so an empty segment no longer panics and a truncated segment can no longer shrink the comparison. Non-positive or unparsable `m`/`t`/`p`, bad base64, wrong segment count, or an unsupported version return the new `ErrMalformedHash` (previously `false, nil`).
+- `field.New` rejects weak keys when `Env` is empty or not exactly `dev`, `test`, or `local` (S-022). `AllowInsecureDevKeys` is ignored for every other label, including production. Weak keys include identical bytes, arithmetic sequences, repeated blocks, Shannon entropy below 3.5 bits, and keys whose bytes are all printable ASCII.
+
+### Fixed
+
+- S-102: `keys.LocalKEKProvider` wraps 16-byte DEKs too, like `field.LocalKEKProvider`.
+- `field.LocalKEKProvider` now wraps and unwraps 16-byte DEKs as well as 32-byte ones, so env2 field encryption with the GM suite (`sm4gcm`) works with a local KEK (S-102). Other sizes are still rejected. After unwrapping, env1 requires a 32-byte DEK and env2 requires the length declared by the algorithm. The KEK stays AES-256-GCM. Cloud KMS adapters are unchanged.
+
+### Changed
+
+- **Breaking:** `pwhash.Verify` and `(*Hasher).Verify` now return `(ok, needsUpgrade bool, err error)` instead of silently dropping `ErrBusy`, `ErrParamsTooLarge`, and `ErrMalformedHash` (S-016).
+- Removed the `go-libs` requirement from `go.mod` (S-084). The only import was in `pgp/pgp_test.go`; the test now uses this module's `pgp` package. `go-crypto` no longer depends on any other `go-*` module, which removes the `go-crypto` <-> `go-libs` module cycle. Tag `go-crypto` before `go-libs`.
+
 ## [0.2.1] - 2026-11-30
 
 

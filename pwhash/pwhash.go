@@ -41,6 +41,11 @@ var ErrBusy = errors.New("pwhash: too many concurrent hash operations")
 // ErrParamsTooLarge is returned when a stored hash declares unsafe parameters.
 var ErrParamsTooLarge = errors.New("pwhash: hash parameters exceed safety limits")
 
+// ErrMalformedHash is returned when a stored argon2id PHC string cannot be
+// parsed, declares non-positive parameters, or its hash segment is not exactly
+// 32 bytes (the length this package produces).
+var ErrMalformedHash = errors.New("pwhash: malformed argon2id hash")
+
 // Config controls argon2id parameters and concurrency for Hash / Verify.
 type Config struct {
 	// Time is the argon2id time parameter (iterations). Zero means 2.
@@ -137,12 +142,14 @@ func (h *Hasher) HashContext(ctx context.Context, password string) (string, erro
 }
 
 // Verify checks password against argon2id PHC, bcrypt, or legacy sha256(password+salt) hex.
-func (h *Hasher) Verify(password, encoded, legacySalt string) (ok bool, needsUpgrade bool) {
-	ok, needsUpgrade, _ = h.VerifyContext(context.Background(), password, encoded, legacySalt)
-	return ok, needsUpgrade
+// err is ErrBusy, ErrParamsTooLarge, or ErrMalformedHash; ok is false whenever err != nil.
+func (h *Hasher) Verify(password, encoded, legacySalt string) (ok bool, needsUpgrade bool, err error) {
+	return h.VerifyContext(context.Background(), password, encoded, legacySalt)
 }
 
 // VerifyContext is Verify with concurrency limiting and parameter caps.
+// Malformed argon2id strings, including a hash segment that is not exactly
+// 32 bytes, return ErrMalformedHash without running the KDF.
 func (h *Hasher) VerifyContext(ctx context.Context, password, encoded, legacySalt string) (ok bool, needsUpgrade bool, err error) {
 	if err := h.acquire(ctx); err != nil {
 		return false, false, err
@@ -190,7 +197,7 @@ func HashContext(ctx context.Context, password string) (string, error) {
 }
 
 // Verify checks password against argon2id PHC, bcrypt, or legacy sha256 (DefaultConfig).
-func Verify(password, encoded, legacySalt string) (ok bool, needsUpgrade bool) {
+func Verify(password, encoded, legacySalt string) (ok bool, needsUpgrade bool, err error) {
 	return pkgHasher().Verify(password, encoded, legacySalt)
 }
 
@@ -210,38 +217,46 @@ func encodeArgon2id(password string, salt []byte, timeCost, memory uint32, threa
 func verifyArgon2id(password, encoded string) (bool, error) {
 	parts := strings.Split(encoded, "$")
 	if len(parts) != 6 || parts[1] != "argon2id" {
-		return false, nil
+		return false, ErrMalformedHash
 	}
 	var version int
 	if _, err := fmt.Sscanf(parts[2], "v=%d", &version); err != nil || version != argon2.Version {
-		return false, nil
+		return false, ErrMalformedHash
 	}
 	var memory, timeCost, threads int
 	for _, kv := range strings.Split(parts[3], ",") {
-		switch {
-		case strings.HasPrefix(kv, "m="):
-			memory, _ = strconv.Atoi(strings.TrimPrefix(kv, "m="))
-		case strings.HasPrefix(kv, "t="):
-			timeCost, _ = strconv.Atoi(strings.TrimPrefix(kv, "t="))
-		case strings.HasPrefix(kv, "p="):
-			threads, _ = strconv.Atoi(strings.TrimPrefix(kv, "p="))
+		key, val, found := strings.Cut(kv, "=")
+		if !found {
+			return false, ErrMalformedHash
+		}
+		n, err := strconv.Atoi(val)
+		if err != nil {
+			return false, ErrMalformedHash
+		}
+		switch key {
+		case "m":
+			memory = n
+		case "t":
+			timeCost = n
+		case "p":
+			threads = n
 		}
 	}
-	if memory == 0 || timeCost == 0 || threads == 0 {
-		return false, nil
+	if memory <= 0 || timeCost <= 0 || threads <= 0 {
+		return false, ErrMalformedHash
 	}
 	if memory > maxArgonMemory || timeCost > maxArgonTime || threads > maxArgonThreads {
 		return false, ErrParamsTooLarge
 	}
 	salt, err := base64.RawStdEncoding.DecodeString(parts[4])
 	if err != nil {
-		return false, nil
+		return false, ErrMalformedHash
 	}
 	want, err := base64.RawStdEncoding.DecodeString(parts[5])
-	if err != nil {
-		return false, nil
+	if err != nil || len(want) != argonKeyLen {
+		return false, ErrMalformedHash
 	}
-	got := argon2.IDKey([]byte(password), salt, uint32(timeCost), uint32(memory), uint8(threads), uint32(len(want)))
+	got := argon2.IDKey([]byte(password), salt, uint32(timeCost), uint32(memory), uint8(threads), argonKeyLen)
 	return subtle.ConstantTimeCompare(got, want) == 1, nil
 }
 

@@ -10,7 +10,7 @@ import (
 	"io"
 )
 
-// LocalKEKProvider wraps DEKs with AES-256-GCM using a locally held KEK.
+// LocalKEKProvider wraps 16- or 32-byte DEKs with AES-256-GCM using a locally held KEK.
 // The KEK must come from an environment variable or secret injector — never from
 // committed YAML in production.
 type LocalKEKProvider struct {
@@ -27,10 +27,17 @@ func NewLocalKEKProvider(kek []byte) (*LocalKEKProvider, error) {
 	return &LocalKEKProvider{kek: out}, nil
 }
 
-// Wrap implements KeyProvider.
+// validDEKSize reports whether n is a DEK length used by registered field
+// algorithms: 16 (sm4gcm) or 32 (aes256gcm, chacha20poly1305). The KEK itself
+// stays AES-256; callers still check the unwrapped length against the algorithm.
+func validDEKSize(n int) bool {
+	return n == 16 || n == aesKeySize
+}
+
+// Wrap implements KeyProvider. dek must be 16 or 32 bytes.
 func (p *LocalKEKProvider) Wrap(dek []byte) ([]byte, error) {
-	if len(dek) != aesKeySize {
-		return nil, fmt.Errorf("field: DEK must be %d bytes", aesKeySize)
+	if !validDEKSize(len(dek)) {
+		return nil, fmt.Errorf("field: DEK must be 16 or %d bytes", aesKeySize)
 	}
 	block, err := aes.NewCipher(p.kek)
 	if err != nil {
@@ -70,7 +77,7 @@ func (p *LocalKEKProvider) Unwrap(edek []byte) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("field: unwrap DEK: %w", err)
 	}
-	if len(dek) != aesKeySize {
+	if !validDEKSize(len(dek)) {
 		return nil, errors.New("field: unwrapped DEK has invalid length")
 	}
 	return dek, nil

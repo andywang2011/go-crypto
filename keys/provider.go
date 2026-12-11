@@ -73,10 +73,13 @@ func NewLocalKEKProvider(kek []byte) (*LocalKEKProvider, error) {
 	return &LocalKEKProvider{kek: out}, nil
 }
 
+// validDEKSize allows AES-256 keys and the 16-byte keys of sm4gcm.
+func validDEKSize(n int) bool { return n == 16 || n == aesKeySize }
+
 // Wrap implements KeyProvider.
 func (p *LocalKEKProvider) Wrap(dek []byte) ([]byte, error) {
-	if len(dek) != aesKeySize {
-		return nil, fmt.Errorf("keys: DEK must be %d bytes", aesKeySize)
+	if !validDEKSize(len(dek)) {
+		return nil, fmt.Errorf("keys: DEK must be 16 or %d bytes", aesKeySize)
 	}
 	block, err := aes.NewCipher(p.kek)
 	if err != nil {
@@ -116,7 +119,7 @@ func (p *LocalKEKProvider) Unwrap(edek []byte) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("keys: unwrap DEK: %w", err)
 	}
-	if len(dek) != aesKeySize {
+	if !validDEKSize(len(dek)) {
 		return nil, errors.New("keys: unwrapped DEK has invalid length")
 	}
 	return dek, nil

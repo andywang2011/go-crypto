@@ -2,10 +2,12 @@ package field
 
 // Cipher provides field encryption, decryption, and blind indexing.
 type Cipher interface {
-	// Encrypt encodes plaintext as a version-prefixed Base64 string.
-	Encrypt(plain []byte) (string, error)
-	// Decrypt decodes a string produced by Encrypt.
-	Decrypt(enc string) ([]byte, error)
+	// Encrypt encodes plaintext as a version-prefixed Base64 string bound to
+	// aad. aad says where the value lives (for example "member.phone", or a
+	// [Context] with the owning row's identity) and must not be empty.
+	Encrypt(plain []byte, aad string) (string, error)
+	// Decrypt decodes a string produced by Encrypt with the same aad.
+	Decrypt(enc, aad string) ([]byte, error)
 	// BlindIndex returns an HMAC-SHA256 hex blind index for a normalized value.
 	BlindIndex(normalized string) string
 }

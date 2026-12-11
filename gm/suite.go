@@ -6,7 +6,7 @@ import (
 
 type gmSuite struct{}
 
-func (gmSuite) ID() suite.ID       { return suite.GM }
+func (gmSuite) ID() suite.ID      { return suite.GM }
 func (gmSuite) FieldAEAD() string { return IDSM4GCM }
 
 func init() {

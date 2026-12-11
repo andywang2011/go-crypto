@@ -8,6 +8,9 @@ import (
 	"testing"
 )
 
+// goldenAAD is the context every golden vector was written with.
+const goldenAAD = "golden.column"
+
 type goldenVector struct {
 	Name       string `json:"name"`
 	PlainHex   string `json:"plain_hex"`
@@ -58,16 +61,22 @@ func TestGoldenVectors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Golden vectors were built with sequential sample keys. Load them only
+	// with the dev opt-in; production rejects those keys.
 	cV1 := mustNew(t, Config{
-		Keys:          keys,
-		ActiveKey:     gf.ActiveKey,
-		BlindIndexKey: bik,
+		Keys:                 keys,
+		ActiveKey:            gf.ActiveKey,
+		BlindIndexKey:        bik,
+		Env:                  "dev",
+		AllowInsecureDevKeys: true,
 	})
 	cEnv := mustNew(t, Config{
-		Keys:          keys,
-		ActiveKey:     gf.ActiveKey,
-		BlindIndexKey: bik,
-		KeyProvider:   kek,
+		Keys:                 keys,
+		ActiveKey:            gf.ActiveKey,
+		BlindIndexKey:        bik,
+		KeyProvider:          kek,
+		Env:                  "dev",
+		AllowInsecureDevKeys: true,
 	})
 	for _, v := range gf.Vectors {
 		var c Cipher
@@ -76,7 +85,7 @@ func TestGoldenVectors(t *testing.T) {
 		} else {
 			c = cV1
 		}
-		got, err := c.Decrypt(v.Ciphertext)
+		got, err := c.Decrypt(v.Ciphertext, goldenAAD)
 		if err != nil {
 			t.Fatalf("%s decrypt: %v", v.Name, err)
 		}

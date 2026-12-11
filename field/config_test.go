@@ -7,10 +7,14 @@ import (
 )
 
 func testKey(seed byte) []byte {
-	k := make([]byte, 32)
-	for i := range k {
-		k[i] = seed + byte(i)
+	k := []byte{
+		0xa3, 0x1f, 0x6c, 0x90, 0xd4, 0x27, 0xbb, 0x58,
+		0x0e, 0x73, 0xc1, 0x4a, 0x96, 0xe2, 0x15, 0x8d,
+		0x3b, 0xf7, 0x62, 0x09, 0xce, 0x41, 0x7a, 0xd8,
+		0x54, 0xab, 0x19, 0x6e, 0x83, 0x2c, 0xf0, 0x5d,
 	}
+	k[0] ^= seed
+	k[31] ^= seed << 1
 	return k
 }
 
@@ -62,12 +66,16 @@ func TestFailClosedWeakKeys(t *testing.T) {
 		t.Fatal("expected reject weak key in prod")
 	}
 	cfg.AllowInsecureDevKeys = true
-	if _, err := New(cfg); err != nil {
-		t.Fatal(err)
+	if _, err := New(cfg); err == nil {
+		t.Fatal("prod must ignore AllowInsecureDevKeys")
 	}
-	// empty Env: permissive (legacy)
 	cfg.Env = ""
 	cfg.AllowInsecureDevKeys = false
+	if _, err := New(cfg); err == nil {
+		t.Fatal("empty Env must reject a weak key")
+	}
+	cfg.Env = "dev"
+	cfg.AllowInsecureDevKeys = true
 	if _, err := New(cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -80,14 +88,14 @@ func TestEncryptDecryptRoundtrip(t *testing.T) {
 		BlindIndexKey: testKey(9),
 	})
 	plain := []byte("sensitive-user-data-123")
-	enc, err := c.Encrypt(plain)
+	enc, err := c.Encrypt(plain, "test.column")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.HasPrefix(enc, "v1:") {
 		t.Fatalf("ciphertext prefix = %q", enc[:3])
 	}
-	got, err := c.Decrypt(enc)
+	got, err := c.Decrypt(enc, "test.column")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,14 +115,14 @@ func TestEnvelopeAndEnv2(t *testing.T) {
 		Keys:          map[string][]byte{"v1": testKey(1)},
 		ActiveKey:     "v1",
 	})
-	enc, err := c.Encrypt([]byte("super-secret"))
+	enc, err := c.Encrypt([]byte("super-secret"), "test.column")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.HasPrefix(enc, "env1:") {
 		t.Fatalf("want env1, got %q", enc)
 	}
-	plain, err := c.Decrypt(enc)
+	plain, err := c.Decrypt(enc, "test.column")
 	if err != nil || string(plain) != "super-secret" {
 		t.Fatalf("env1 roundtrip: %q %v", plain, err)
 	}
@@ -126,19 +134,19 @@ func TestEnvelopeAndEnv2(t *testing.T) {
 		ActiveKey:     "v1",
 		Algorithm:     "aes256gcm",
 	})
-	enc2, err := c2.Encrypt([]byte("env2-secret"))
+	enc2, err := c2.Encrypt([]byte("env2-secret"), "test.column")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.HasPrefix(enc2, "env2:") {
 		t.Fatalf("want env2, got %q", enc2)
 	}
-	plain2, err := c2.Decrypt(enc2)
+	plain2, err := c2.Decrypt(enc2, "test.column")
 	if err != nil || string(plain2) != "env2-secret" {
 		t.Fatalf("env2: %q %v", plain2, err)
 	}
 	// env1 still decrypts on env2-capable cipher
-	if _, err := c2.Decrypt(enc); err != nil {
+	if _, err := c2.Decrypt(enc, "test.column"); err != nil {
 		t.Fatal(err)
 	}
 }

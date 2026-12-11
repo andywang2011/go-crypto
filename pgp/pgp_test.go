@@ -8,7 +8,7 @@ import (
 
 	"github.com/ProtonMail/go-crypto/openpgp"
 	"github.com/ProtonMail/go-crypto/openpgp/armor"
-	"github.com/andywang2011/go-libs/cryptox/pgp"
+	"github.com/andywang2011/go-crypto/pgp"
 )
 
 const blockType = "PGP MESSAGE"
