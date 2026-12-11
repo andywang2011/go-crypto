@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (breaking)
+
+- `suite.Register` panics on a duplicate ID, like `aead.Register` (P2 B28).
+- Removed `cmd/recrypt`. It never re-encrypted anything and its dry run printed the normalized plaintext (P2 B94).
+
 ### Security
 
 - **Breaking:** `aead.Register` panics on a duplicate ID instead of replacing the algorithm (ARC-004).

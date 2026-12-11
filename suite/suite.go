@@ -43,13 +43,17 @@ var (
 	suites = map[ID]Suite{}
 )
 
-// Register adds a suite. Later registrations with the same ID replace earlier ones.
+// Register adds a suite. It panics on a nil suite or a duplicate ID, so a later
+// import cannot replace the algorithms behind existing data.
 func Register(s Suite) {
 	if s == nil {
 		panic("suite: Register nil")
 	}
 	mu.Lock()
 	defer mu.Unlock()
+	if _, ok := suites[s.ID()]; ok {
+		panic("suite: duplicate suite " + string(s.ID()))
+	}
 	suites[s.ID()] = s
 }
 
