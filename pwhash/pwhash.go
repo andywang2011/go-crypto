@@ -1,4 +1,4 @@
-// Package pwhash provides password hashing (argon2id) and legacy verification.
+// Package pwhash provides password hashing (argon2id) and bcrypt verification.
 //
 // Design constraints: prefer NewHasher(cfg) for injectable concurrency limits;
 // package-level Hash/Verify use DefaultConfig for compatibility.
@@ -7,10 +7,8 @@ package pwhash
 import (
 	"context"
 	"crypto/rand"
-	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"runtime"
@@ -141,16 +139,17 @@ func (h *Hasher) HashContext(ctx context.Context, password string) (string, erro
 	return encodeArgon2id(password, salt, h.cfg.Time, h.cfg.Memory, h.cfg.Threads), nil
 }
 
-// Verify checks password against argon2id PHC, bcrypt, or legacy sha256(password+salt) hex.
+// Verify checks password against an argon2id PHC string or a bcrypt hash.
+// An unrecognized hash format never verifies (ok false, err nil).
 // err is ErrBusy, ErrParamsTooLarge, or ErrMalformedHash; ok is false whenever err != nil.
-func (h *Hasher) Verify(password, encoded, legacySalt string) (ok bool, needsUpgrade bool, err error) {
-	return h.VerifyContext(context.Background(), password, encoded, legacySalt)
+func (h *Hasher) Verify(password, encoded string) (ok bool, needsUpgrade bool, err error) {
+	return h.VerifyContext(context.Background(), password, encoded)
 }
 
 // VerifyContext is Verify with concurrency limiting and parameter caps.
 // Malformed argon2id strings, including a hash segment that is not exactly
 // 32 bytes, return ErrMalformedHash without running the KDF.
-func (h *Hasher) VerifyContext(ctx context.Context, password, encoded, legacySalt string) (ok bool, needsUpgrade bool, err error) {
+func (h *Hasher) VerifyContext(ctx context.Context, password, encoded string) (ok bool, needsUpgrade bool, err error) {
 	if err := h.acquire(ctx); err != nil {
 		return false, false, err
 	}
@@ -165,11 +164,6 @@ func (h *Hasher) VerifyContext(ctx context.Context, password, encoded, legacySal
 		}
 		return true, true, nil
 	default:
-		sum := sha256.Sum256([]byte(password + legacySalt))
-		legacy := hex.EncodeToString(sum[:])
-		if subtle.ConstantTimeCompare([]byte(legacy), []byte(encoded)) == 1 {
-			return true, true, nil
-		}
 		return false, false, nil
 	}
 }
@@ -196,14 +190,14 @@ func HashContext(ctx context.Context, password string) (string, error) {
 	return pkgHasher().HashContext(ctx, password)
 }
 
-// Verify checks password against argon2id PHC, bcrypt, or legacy sha256 (DefaultConfig).
-func Verify(password, encoded, legacySalt string) (ok bool, needsUpgrade bool, err error) {
-	return pkgHasher().Verify(password, encoded, legacySalt)
+// Verify checks password against argon2id PHC or bcrypt (DefaultConfig).
+func Verify(password, encoded string) (ok bool, needsUpgrade bool, err error) {
+	return pkgHasher().Verify(password, encoded)
 }
 
 // VerifyContext is Verify with concurrency limiting (DefaultConfig).
-func VerifyContext(ctx context.Context, password, encoded, legacySalt string) (ok bool, needsUpgrade bool, err error) {
-	return pkgHasher().VerifyContext(ctx, password, encoded, legacySalt)
+func VerifyContext(ctx context.Context, password, encoded string) (ok bool, needsUpgrade bool, err error) {
+	return pkgHasher().VerifyContext(ctx, password, encoded)
 }
 
 func encodeArgon2id(password string, salt []byte, timeCost, memory uint32, threads uint8) string {
@@ -268,10 +262,4 @@ func HashWithSalt(password string, salt []byte) (string, error) {
 	}
 	cfg := DefaultConfig().normalized()
 	return encodeArgon2id(password, salt, cfg.Time, cfg.Memory, cfg.Threads), nil
-}
-
-// LegacySHA256 returns hex(sha256(password+salt)) for characterization tests.
-func LegacySHA256(password, salt string) string {
-	sum := sha256.Sum256([]byte(password + salt))
-	return hex.EncodeToString(sum[:])
 }

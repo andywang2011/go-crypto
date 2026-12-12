@@ -3,7 +3,7 @@ package suite
 import "testing"
 
 // B28: a later import cannot replace a registered suite.
-func TestB28_DuplicateSuiteRejected(t *testing.T) {
+func TestDuplicateSuiteRejected(t *testing.T) {
 	s, err := Get(Global)
 	if err != nil {
 		t.Fatal(err)

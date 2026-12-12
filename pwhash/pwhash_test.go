@@ -17,11 +17,11 @@ func TestArgon2RoundTrip(t *testing.T) {
 	if !strings.Contains(h, ",t=2,") {
 		t.Fatalf("expected default t=2 in %s", h)
 	}
-	ok, up, err := pwhash.VerifyContext(t.Context(), "correct-horse", h, "")
+	ok, up, err := pwhash.VerifyContext(t.Context(), "correct-horse", h)
 	if err != nil || !ok || up {
 		t.Fatalf("ok=%v up=%v err=%v", ok, up, err)
 	}
-	ok, _, _ = pwhash.VerifyContext(t.Context(), "wrong", h, "")
+	ok, _, _ = pwhash.VerifyContext(t.Context(), "wrong", h)
 	if ok {
 		t.Fatal("expected fail")
 	}
@@ -40,17 +40,9 @@ func TestGoldenFixedSalt(t *testing.T) {
 	if h != want {
 		t.Fatalf("golden hash changed:\n got %s\nwant %s", h, want)
 	}
-	ok, _, err := pwhash.VerifyContext(t.Context(), "password", h, "")
+	ok, _, err := pwhash.VerifyContext(t.Context(), "password", h)
 	if err != nil || !ok {
 		t.Fatal(err)
-	}
-}
-
-func TestLegacySHA256(t *testing.T) {
-	legacy := pwhash.LegacySHA256("secret", "salt1")
-	ok, up, err := pwhash.Verify("secret", legacy, "salt1")
-	if err != nil || !ok || !up {
-		t.Fatalf("ok=%v up=%v err=%v", ok, up, err)
 	}
 }
 
@@ -63,7 +55,7 @@ func TestNewHasherCustomParams(t *testing.T) {
 	if !strings.Contains(encoded, "m=32768,t=1,p=2") {
 		t.Fatalf("unexpected params: %s", encoded)
 	}
-	ok, _, err := h.VerifyContext(context.Background(), "custom", encoded, "")
+	ok, _, err := h.VerifyContext(context.Background(), "custom", encoded)
 	if err != nil || !ok {
 		t.Fatalf("ok=%v err=%v", ok, err)
 	}
@@ -97,7 +89,7 @@ func TestNewHasherBusy(t *testing.T) {
 func TestVerifyStillAcceptsT1Hashes(t *testing.T) {
 	// Legacy t=1 hashes must still verify.
 	const legacyT1 = "$argon2id$v=19$m=65536,t=1,p=4$AQIDBAUGBwgJCgsMDQ4PEA$7iPsHEIxAiTtfqammjUj679qWwo0G9tEmAtfTRKuDKo"
-	ok, _, err := pwhash.VerifyContext(t.Context(), "password", legacyT1, "")
+	ok, _, err := pwhash.VerifyContext(t.Context(), "password", legacyT1)
 	if err != nil || !ok {
 		t.Fatalf("ok=%v err=%v", ok, err)
 	}

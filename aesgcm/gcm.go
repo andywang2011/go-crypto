@@ -1,4 +1,6 @@
-// Package aesgcm provides AES-GCM helpers compatible with go-libs/cryptox/aesx GCM API.
+// Package aesgcm provides AES-GCM helpers with random nonces.
+// Output layout is nonce || ciphertext || tag. Random 96-bit nonces limit one key
+// to roughly 2^32 messages; rotate keys well before that.
 package aesgcm
 
 import (

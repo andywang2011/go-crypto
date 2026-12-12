@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-12
+
+### Removed (BREAKING)
+
+- `pwhash`: the legacy `sha256(password+salt)` verification path and `LegacySHA256` are gone. `Verify`, `VerifyContext` and `Hasher.Verify*` lose their `legacySalt` argument; an unrecognized hash format now simply does not verify. argon2id and bcrypt are still accepted (bcrypt matches report `needsUpgrade`).
+- `encrypt.New` (copy constructor) and the exported `Service.Key` field.
+- `CODE_OF_CONDUCT.md` and `CONTRIBUTING.md` from the repository.
+
+### Security
+
+- `encrypt.Service` keeps its key unexported and never prints it via `%v`, `%+v` or `%#v`; a nil service returns `ErrInvalidKeySize` instead of panicking.
+- `aesgcm` / `encrypt` docs state the random-nonce message limit (about 2^32 per key).
+
+### Added
+
+- Tests for the `encrypt` package (round trip, wrong key, tampering, key redaction).
+
+### Changed
+
+- `go` directive raised to 1.27.5 (including the `gm` module); `suite/review_p2_test.go` renamed `duplicate_registration_test.go`; stale references to go-libs removed.
+
 ## [0.3.0] - 2026-12-11
 
 ### Changed (breaking)

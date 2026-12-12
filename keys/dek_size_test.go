@@ -6,7 +6,7 @@ import (
 )
 
 // S-102: a local KEK wraps the 16-byte data keys of the GM suite (sm4gcm).
-func TestS102_LocalKEKProviderWrapsSixteenByteDEK(t *testing.T) {
+func TestLocalKEKProviderWrapsSixteenByteDEK(t *testing.T) {
 	p, err := NewLocalKEKProvider(bytes.Repeat([]byte{1}, 32))
 	if err != nil {
 		t.Fatal(err)

@@ -25,7 +25,7 @@ func TestVerifyEmptyHashSegmentDoesNotPanic(t *testing.T) {
 			t.Fatalf("VerifyContext panicked on empty hash segment: %v", r)
 		}
 	}()
-	ok, _, err := pwhash.VerifyContext(t.Context(), "guess", encoded, "")
+	ok, _, err := pwhash.VerifyContext(t.Context(), "guess", encoded)
 	if ok || !errors.Is(err, pwhash.ErrMalformedHash) {
 		t.Fatalf("ok=%v err=%v, want ErrMalformedHash", ok, err)
 	}
@@ -43,7 +43,7 @@ func TestVerifyRejectsStoredHashOfWrongLength(t *testing.T) {
 	for name, stored := range cases {
 		t.Run(name, func(t *testing.T) {
 			encoded := phc("m=8,t=1,p=1", salt, stored)
-			ok, _, err := pwhash.VerifyContext(t.Context(), "correct horse", encoded, "")
+			ok, _, err := pwhash.VerifyContext(t.Context(), "correct horse", encoded)
 			if ok {
 				t.Fatalf("correct password accepted against %d-byte stored hash", len(stored))
 			}
@@ -63,7 +63,7 @@ func TestVerifyReportsBusy(t *testing.T) {
 		_, _ = h.HashContext(context.Background(), "hold-the-slot")
 	}()
 	time.Sleep(10 * time.Millisecond)
-	ok, _, err := h.Verify("pw", hash, "")
+	ok, _, err := h.Verify("pw", hash)
 	<-done
 	if ok || !errors.Is(err, pwhash.ErrBusy) {
 		t.Fatalf("ok=%v err=%v, want ErrBusy", ok, err)
@@ -75,7 +75,7 @@ func TestVerifyRejectsNonPositiveParams(t *testing.T) {
 	hash := argon2.IDKey([]byte("pw"), salt, 1, 8, 1, 32)
 	for _, params := range []string{"m=8,t=1,p=-1", "m=8,t=-1,p=1", "m=8,t=1,p=x"} {
 		t.Run(params, func(t *testing.T) {
-			ok, _, err := pwhash.VerifyContext(t.Context(), "pw", phc(params, salt, hash), "")
+			ok, _, err := pwhash.VerifyContext(t.Context(), "pw", phc(params, salt, hash))
 			if ok || !errors.Is(err, pwhash.ErrMalformedHash) {
 				t.Fatalf("ok=%v err=%v, want ErrMalformedHash", ok, err)
 			}

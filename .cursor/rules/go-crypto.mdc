@@ -1,0 +1,12 @@
+---
+description: go-crypto 库修改约定（密码学原语；gm 为嵌套 module）
+globs:
+  - "go-crypto/**/*"
+---
+
+# go-crypto
+
+事实源 [CLAUDE.md](../../CLAUDE.md)；通用规范 [docs/GO_LIBS.md](../../../docs/GO_LIBS.md)。
+
+- 密钥不进日志/`String()`/错误；常量时间比较；不自实现原语。
+- 格式变更 = 破坏性，必须 CHANGELOG。

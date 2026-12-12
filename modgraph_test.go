@@ -12,7 +12,7 @@ import (
 )
 
 // crypto is the leaf of the go-* graph: it must not depend on any other
-// published go-* module (S-084). go-libs forwards to go-crypto, never the
+// published go-* module. Other go-* modules depend on go-crypto, never the
 // reverse; a back edge turns the module graph into a cycle.
 const (
 	otherGoModules = "github.com/andywang2011/go-"
