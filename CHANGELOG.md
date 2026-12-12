@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-12
+
 ### Security
 
 - `secret`: `ref:file:` paths must now be absolute, contain no `..`, name a regular file and be at most `MaxFileBytes` (64 KiB). New `ResolveWith` and `Options.FileRoot` confine file references to one directory using `os.Root`, so neither `..` nor symlinks can escape it. Behaviour change: relative `ref:file:` paths are rejected.
