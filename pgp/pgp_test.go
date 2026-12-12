@@ -269,3 +269,26 @@ func TestDecryptBytesInvalidCiphertext(t *testing.T) {
 		t.Fatal("expected armor decode error")
 	}
 }
+
+func TestDecryptBytesRejectsOversizedPlaintext(t *testing.T) {
+	defer pgp.SetMaxDecryptedForTest(1024)()
+	e := newEntity(t, "alice")
+	pub, priv := publicKeyOf(t, e), privateKeyOf(t, e)
+	plain := make([]byte, 1025)
+
+	enc, err := pgp.EncryptBytes(plain, pub, priv, nil, blockType)
+	if err != nil {
+		t.Fatalf("EncryptBytes: %v", err)
+	}
+	if _, err := pgp.DecryptBytes(enc, priv, nil, nil, blockType); !errors.Is(err, pgp.ErrTooLarge) {
+		t.Fatalf("got %v, want ErrTooLarge", err)
+	}
+	// Exactly at the cap is still accepted.
+	enc, err = pgp.EncryptBytes(plain[:1024], pub, priv, nil, blockType)
+	if err != nil {
+		t.Fatalf("EncryptBytes: %v", err)
+	}
+	if got, err := pgp.DecryptBytes(enc, priv, nil, nil, blockType); err != nil || len(got) != 1024 {
+		t.Fatalf("at the cap: len=%d err=%v", len(got), err)
+	}
+}

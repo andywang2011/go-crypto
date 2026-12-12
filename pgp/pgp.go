@@ -21,6 +21,8 @@ var (
 	ErrNotSigned = errors.New("pgp: message is not signed")
 	// ErrUnknownSigner is returned when the signing key is not in the supplied keyrings.
 	ErrUnknownSigner = errors.New("pgp: unknown signer")
+	// ErrTooLarge means the plaintext exceeds MaxDecryptedBytes (a compression bomb or an oversized message).
+	ErrTooLarge = errors.New("pgp: decrypted message too large")
 	// ErrPrivateKeyMissing is returned when no decryptable private key is available.
 	ErrPrivateKeyMissing = errors.New("pgp: private key unavailable")
 )
@@ -99,6 +101,13 @@ func EncryptBytes(origBytes, recipientPublicKey, signerPrivateKey, signerPassphr
 	return buf.Bytes(), nil
 }
 
+// MaxDecryptedBytes caps the plaintext DecryptBytes will produce. OpenPGP
+// messages may be compressed, so a small ciphertext can expand enormously.
+const MaxDecryptedBytes = 64 << 20
+
+// maxDecrypted is MaxDecryptedBytes; tests lower it to stay fast.
+var maxDecrypted = int64(MaxDecryptedBytes)
+
 // DecryptBytes decrypts armored ciphertext and verifies the signature.
 //
 //   - encBytes: armored ciphertext
@@ -109,7 +118,8 @@ func EncryptBytes(origBytes, recipientPublicKey, signerPrivateKey, signerPassphr
 //   - blockType: expected armor block type
 //
 // It returns an error when the message is unsigned, the signature is invalid,
-// or the signer is unknown.
+// or the signer is unknown, and ErrTooLarge when the plaintext exceeds
+// MaxDecryptedBytes.
 func DecryptBytes(encBytes, privateKey, passphrase, signerPublicKey []byte, blockType string) ([]byte, error) {
 	armorDecoder, err := armor.Decode(bytes.NewReader(encBytes))
 	if err != nil {
@@ -142,9 +152,12 @@ func DecryptBytes(encBytes, privateKey, passphrase, signerPublicKey []byte, bloc
 	if err != nil {
 		return nil, err
 	}
-	decBytes, err := io.ReadAll(md.UnverifiedBody)
+	decBytes, err := io.ReadAll(io.LimitReader(md.UnverifiedBody, maxDecrypted+1))
 	if err != nil {
 		return nil, err
+	}
+	if int64(len(decBytes)) > maxDecrypted {
+		return nil, ErrTooLarge
 	}
 	// SignatureError / IsSigned are only valid after UnverifiedBody is fully consumed.
 	if !md.IsSigned {

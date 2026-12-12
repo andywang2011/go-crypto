@@ -31,3 +31,59 @@ func TestResolvePlainAndEnvFile(t *testing.T) {
 		t.Fatal("expected error without resolver")
 	}
 }
+
+func TestResolveFileRestrictions(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name string, data []byte) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	ok := write("ok.txt", []byte("v\n"))
+	big := write("big.txt", make([]byte, secret.MaxFileBytes+1))
+
+	for name, ref := range map[string]string{
+		"relative":  "ref:file:ok.txt",
+		"dotdot":    "ref:file:" + dir + "/../" + filepath.Base(dir) + "/ok.txt",
+		"directory": "ref:file:" + dir,
+		"too large": "ref:file:" + big,
+		"missing":   "ref:file:" + filepath.Join(dir, "nope"),
+	} {
+		if got, err := secret.Resolve(t.Context(), ref, nil); err == nil {
+			t.Errorf("%s: accepted, got %q", name, got)
+		}
+	}
+	if got, err := secret.Resolve(t.Context(), "ref:file:"+ok, nil); err != nil || got != "v" {
+		t.Fatalf("%q %v", got, err)
+	}
+}
+
+func TestResolveWithFileRoot(t *testing.T) {
+	root, outside := t.TempDir(), t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "in.txt"), []byte("inside"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	secretOut := filepath.Join(outside, "out.txt")
+	if err := os.WriteFile(secretOut, []byte("outside"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(secretOut, filepath.Join(root, "link.txt")); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	opts := secret.Options{FileRoot: root}
+
+	if got, err := secret.ResolveWith(t.Context(), "ref:file:in.txt", nil, opts); err != nil || got != "inside" {
+		t.Fatalf("%q %v", got, err)
+	}
+	for name, ref := range map[string]string{
+		"dotdot":  "ref:file:../" + filepath.Base(outside) + "/out.txt",
+		"symlink": "ref:file:link.txt",
+		"abs":     "ref:file:" + secretOut,
+	} {
+		if got, err := secret.ResolveWith(t.Context(), ref, nil, opts); err == nil {
+			t.Errorf("%s escaped the root, got %q", name, got)
+		}
+	}
+}
