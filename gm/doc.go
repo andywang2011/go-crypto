@@ -1,4 +1,4 @@
-// Package gm provides Chinese commercial cryptography (国密) helpers and
+// Package gm provides Chinese commercial cryptography (GM/T national standards) helpers and
 // registers the "gm" algorithm suite into go-crypto/suite.
 //
 // Design constraints:

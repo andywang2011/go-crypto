@@ -12,7 +12,7 @@ import (
 // BlindIndexer computes versioned blind indexes while remaining able to query
 // legacy unversioned Cipher.BlindIndex values.
 //
-// 待确认: Cipher.BlindIndex keeps the legacy hex output; use BlindIndexer when
+// Open question: Cipher.BlindIndex keeps the legacy hex output; use BlindIndexer when
 // migrating columns to versioned bN: prefixes.
 type BlindIndexer struct {
 	// Keys maps version number (1, 2, …) to HMAC key material (32 bytes).

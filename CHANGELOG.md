@@ -60,7 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Nested module `go-crypto/gm` (国密): SM3, HMAC-SM3, SM4-GCM via `github.com/emmansun/gmsm`; blank-import registers `suite.GM` and AEAD `sm4gcm`.
+- Nested module `go-crypto/gm` (GM/T Chinese national standards): SM3, HMAC-SM3, SM4-GCM via `github.com/emmansun/gmsm`; blank-import registers `suite.GM` and AEAD `sm4gcm`.
 - `suite.Register` / `suite.ErrNotAvailable` when GM is not imported.
 - `pwhash.NewHasher(cfg)` with instance-scoped semaphore and configurable argon2id `Time`/`Memory`/`Threads`.
 

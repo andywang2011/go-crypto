@@ -30,7 +30,9 @@ type Service struct {
 }
 
 // String and GoString never reveal the key.
-func (*Service) String() string   { return "encrypt.Service{key:***}" }
+func (*Service) String() string { return "encrypt.Service{key:***}" }
+
+// GoString never reveals the key.
 func (*Service) GoString() string { return "encrypt.Service{key:***}" }
 
 // NewFromConfig constructs a service from config.

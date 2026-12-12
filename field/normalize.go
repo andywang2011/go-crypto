@@ -47,12 +47,12 @@ func foldWidth(r rune) rune {
 func digitValue(r rune) (byte, bool) {
 	for _, rg := range unicode.Nd.R16 {
 		if r >= rune(rg.Lo) && r <= rune(rg.Hi) {
-			return byte((r - rune(rg.Lo)) % 10), true
+			return byte((r - rune(rg.Lo)) % 10), true //nolint:gosec // G115: the result is in 0..9
 		}
 	}
 	for _, rg := range unicode.Nd.R32 {
-		if r >= rune(rg.Lo) && r <= rune(rg.Hi) {
-			return byte((r - rune(rg.Lo)) % 10), true
+		if r >= rune(rg.Lo) && r <= rune(rg.Hi) { //nolint:gosec // G115: Unicode code points fit in a rune
+			return byte((r - rune(rg.Lo)) % 10), true //nolint:gosec // G115: the result is in 0..9
 		}
 	}
 	return 0, false

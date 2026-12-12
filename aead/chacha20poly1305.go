@@ -7,6 +7,7 @@ import (
 	"golang.org/x/crypto/chacha20poly1305"
 )
 
+// IDChaCha20Poly1305 is the registry ID of the ChaCha20-Poly1305 algorithm.
 const IDChaCha20Poly1305 = "chacha20poly1305"
 
 type chachaAlg struct{}

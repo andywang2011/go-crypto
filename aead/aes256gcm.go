@@ -6,6 +6,7 @@ import (
 	"fmt"
 )
 
+// IDAES256GCM is the registry ID of the AES-256-GCM algorithm.
 const IDAES256GCM = "aes256gcm"
 
 type aes256gcm struct{}

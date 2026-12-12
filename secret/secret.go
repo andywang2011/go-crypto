@@ -36,7 +36,7 @@ func Resolve(ctx context.Context, value string, backends Resolver) (string, erro
 		}
 		return v, nil
 	case "file":
-		b, err := os.ReadFile(reference)
+		b, err := os.ReadFile(reference) //nolint:gosec // G304: the path comes from a trusted ref: value chosen by the operator
 		if err != nil {
 			return "", fmt.Errorf("secret: read file: %w", err)
 		}

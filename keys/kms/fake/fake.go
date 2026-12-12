@@ -60,7 +60,7 @@ func (c *Client) Wrap(ctx context.Context, dek []byte, keyID string) ([]byte, er
 	}
 	ct := gcm.Seal(nil, nonce, dek, nil)
 	out := make([]byte, 2+len(nonce)+len(ct))
-	binary.BigEndian.PutUint16(out[:2], uint16(len(nonce)))
+	binary.BigEndian.PutUint16(out[:2], uint16(len(nonce))) //nolint:gosec // G115: a GCM nonce is 12 bytes
 	copy(out[2:], nonce)
 	copy(out[2+len(nonce):], ct)
 	return out, nil

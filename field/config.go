@@ -26,7 +26,7 @@ const (
 	// envelopeVer is the ciphertext prefix for envelope encryption.
 	// It must not collide with legacy key version labels such as "v1"/"v2".
 	envelopeVer = "env1"
-	// envelopeVer2 is the optional header that embeds algorithm ID (待确认).
+	// envelopeVer2 is the optional header that embeds algorithm ID (open question: whether to make it the default).
 	envelopeVer2 = "env2"
 )
 
@@ -246,7 +246,9 @@ func (c *aesCipher) encryptV1(plain []byte, aad string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	payload := append(nonce, ct...)
+	payload := make([]byte, 0, len(nonce)+len(ct))
+	payload = append(payload, nonce...)
+	payload = append(payload, ct...)
 	return c.activeKey + versionSep + base64.RawStdEncoding.EncodeToString(payload), nil
 }
 
@@ -294,12 +296,15 @@ func (c *aesCipher) encryptEnv2(plain []byte, aad string) (string, error) {
 	ct := aeadInst.Seal(nil, nonce, plain, additionalData(envelopeVer2, c.algID, aad))
 	// env2 body: uint16(len(algID)) | algID | uint16(len(edek)) | edek | nonce | ct
 	algID := []byte(c.algID)
+	if len(algID) > math.MaxUint16 || len(edek) > math.MaxUint16 {
+		return "", errors.New("field: envelope header field too large")
+	}
 	body := make([]byte, 2+len(algID)+2+len(edek)+len(nonce)+len(ct))
-	binary.BigEndian.PutUint16(body[0:2], uint16(len(algID)))
+	binary.BigEndian.PutUint16(body[0:2], uint16(len(algID))) //nolint:gosec // G115: bounded by the MaxUint16 check above
 	off := 2
 	copy(body[off:], algID)
 	off += len(algID)
-	binary.BigEndian.PutUint16(body[off:off+2], uint16(len(edek)))
+	binary.BigEndian.PutUint16(body[off:off+2], uint16(len(edek))) //nolint:gosec // G115: bounded by the MaxUint16 check above
 	off += 2
 	copy(body[off:], edek)
 	off += len(edek)

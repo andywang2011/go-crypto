@@ -8,5 +8,5 @@
 //   - Does not import gin, go-app-kit, or any demo-* package.
 //
 // Subpackages: aead, keys, field, pwhash, sign, pgp, secret, suite, aesgcm, encrypt.
-// Optional GM (国密): import _ "github.com/andywang2011/go-crypto/gm".
+// Optional GM (GM/T Chinese national standards): import _ "github.com/andywang2011/go-crypto/gm".
 package gocrypto

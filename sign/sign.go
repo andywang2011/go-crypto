@@ -52,12 +52,14 @@ type HMACSHA256 struct {
 	Key []byte
 }
 
+// Sign returns the HMAC-SHA256 tag of message.
 func (h HMACSHA256) Sign(message []byte) ([]byte, error) {
 	mac := hmac.New(sha256.New, h.Key)
 	_, _ = mac.Write(message)
 	return mac.Sum(nil), nil
 }
 
+// Verify checks the HMAC-SHA256 tag in constant time.
 func (h HMACSHA256) Verify(message, signature []byte) error {
 	want, err := h.Sign(message)
 	if err != nil {
@@ -74,6 +76,7 @@ type Ed25519Signer struct {
 	Private ed25519.PrivateKey
 }
 
+// Sign returns the Ed25519 signature of message.
 func (s Ed25519Signer) Sign(message []byte) ([]byte, error) {
 	return ed25519.Sign(s.Private, message), nil
 }
@@ -83,6 +86,7 @@ type Ed25519Verifier struct {
 	Public ed25519.PublicKey
 }
 
+// Verify checks an Ed25519 signature.
 func (v Ed25519Verifier) Verify(message, signature []byte) error {
 	if !ed25519.Verify(v.Public, message, signature) {
 		return errors.New("sign: ed25519 verify failed")
@@ -95,6 +99,7 @@ type ECDSASigner struct {
 	Private *ecdsa.PrivateKey
 }
 
+// Sign returns the ASN.1 ECDSA signature over the SHA-256 digest of message.
 func (s ECDSASigner) Sign(message []byte) ([]byte, error) {
 	sum := sha256.Sum256(message)
 	return ecdsa.SignASN1(rand.Reader, s.Private, sum[:])
@@ -105,6 +110,7 @@ type ECDSAVerifier struct {
 	Public *ecdsa.PublicKey
 }
 
+// Verify checks an ASN.1 ECDSA signature over the SHA-256 digest of message.
 func (v ECDSAVerifier) Verify(message, signature []byte) error {
 	sum := sha256.Sum256(message)
 	if !ecdsa.VerifyASN1(v.Public, sum[:], signature) {
@@ -117,7 +123,9 @@ func (v ECDSAVerifier) Verify(message, signature []byte) error {
 type RSAMode int
 
 const (
+	// RSAPKCS1v15 selects RSASSA-PKCS1-v1_5 signatures.
 	RSAPKCS1v15 RSAMode = iota
+	// RSAPSS selects RSASSA-PSS signatures.
 	RSAPSS
 )
 
@@ -127,6 +135,7 @@ type RSASigner struct {
 	Mode    RSAMode
 }
 
+// Sign returns the RSA signature over the SHA-256 digest of message using the configured mode.
 func (s RSASigner) Sign(message []byte) ([]byte, error) {
 	sum := sha256.Sum256(message)
 	switch s.Mode {
@@ -143,6 +152,7 @@ type RSAVerifier struct {
 	Mode   RSAMode
 }
 
+// Verify checks an RSA signature over the SHA-256 digest of message using the configured mode.
 func (v RSAVerifier) Verify(message, signature []byte) error {
 	sum := sha256.Sum256(message)
 	switch v.Mode {

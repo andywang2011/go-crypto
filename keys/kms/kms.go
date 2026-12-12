@@ -1,6 +1,6 @@
 // Package kms defines the cloud KMS adapter port. Concrete vendors live in
 // subpackages; fake is for tests. Cloud SDKs are intentionally not required
-// by the core module (待确认: which vendor to add first).
+// by the core module (open question: which vendor to add first).
 package kms
 
 import "context"

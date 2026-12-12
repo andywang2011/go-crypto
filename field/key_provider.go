@@ -86,7 +86,7 @@ func (p *LocalKEKProvider) Unwrap(edek []byte) ([]byte, error) {
 // encodeEnvelopePayload packs edek + nonce + ciphertext for the env1 blob body.
 func encodeEnvelopePayload(edek, nonce, ciphertext []byte) []byte {
 	buf := make([]byte, 2+len(edek)+len(nonce)+len(ciphertext))
-	binary.BigEndian.PutUint16(buf[:2], uint16(len(edek)))
+	binary.BigEndian.PutUint16(buf[:2], uint16(len(edek))) //nolint:gosec // G115: callers reject an edek longer than MaxUint16
 	off := 2
 	copy(buf[off:], edek)
 	off += len(edek)
