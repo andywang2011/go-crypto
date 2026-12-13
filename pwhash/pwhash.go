@@ -1,7 +1,3 @@
-// Package pwhash provides password hashing (argon2id) and bcrypt verification.
-//
-// Design constraints: prefer NewHasher(cfg) for injectable concurrency limits;
-// package-level Hash/Verify use DefaultConfig for compatibility.
 package pwhash
 
 import (
@@ -11,7 +7,6 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -21,17 +16,13 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-const (
-	defaultArgonTime    = 2
-	defaultArgonMemory  = 64 * 1024
-	defaultArgonThreads = 4
-	argonKeyLen         = 32
-	argonSaltLen        = 16
+// MaxPasswordBytes is the longest password Hash accepts. Longer input is
+// rejected up front so a request cannot make the server hash megabytes.
+const MaxPasswordBytes = 1024
 
-	maxArgonMemory  = 1024 * 1024 // 1 GiB KiB units → cap at 1GiB
-	maxArgonTime    = 10
-	maxArgonThreads = 16
-)
+// ErrPasswordTooLong is returned by Hash when the password exceeds MaxPasswordBytes.
+// Verify reports such a password as not matching, since no hash can have been made from it.
+var ErrPasswordTooLong = errors.New("pwhash: password too long")
 
 // ErrBusy is returned when the concurrency semaphore wait times out.
 var ErrBusy = errors.New("pwhash: too many concurrent hash operations")
@@ -43,51 +34,6 @@ var ErrParamsTooLarge = errors.New("pwhash: hash parameters exceed safety limits
 // parsed, declares non-positive parameters, or its hash segment is not exactly
 // 32 bytes (the length this package produces).
 var ErrMalformedHash = errors.New("pwhash: malformed argon2id hash")
-
-// Config controls argon2id parameters and concurrency for Hash / Verify.
-type Config struct {
-	// Time is the argon2id time parameter (iterations). Zero means 2.
-	Time uint32
-	// Memory is the argon2id memory parameter in KiB. Zero means 65536 (64 MiB).
-	Memory uint32
-	// Threads is the argon2id parallelism. Zero means 4.
-	Threads uint8
-	// MaxConcurrent limits simultaneous argon2/bcrypt work. Zero means CPU*2.
-	MaxConcurrent int
-	// WaitTimeout is how long Acquire waits. Zero means 5s.
-	WaitTimeout time.Duration
-}
-
-// DefaultConfig returns time=2, 64MiB memory, 4 threads, CPU*2 concurrency, 5s wait.
-func DefaultConfig() Config {
-	return Config{
-		Time:          defaultArgonTime,
-		Memory:        defaultArgonMemory,
-		Threads:       defaultArgonThreads,
-		MaxConcurrent: runtime.NumCPU() * 2,
-		WaitTimeout:   5 * time.Second,
-	}
-}
-
-func (c Config) normalized() Config {
-	out := c
-	if out.Time == 0 {
-		out.Time = defaultArgonTime
-	}
-	if out.Memory == 0 {
-		out.Memory = defaultArgonMemory
-	}
-	if out.Threads == 0 {
-		out.Threads = defaultArgonThreads
-	}
-	if out.MaxConcurrent <= 0 {
-		out.MaxConcurrent = runtime.NumCPU() * 2
-	}
-	if out.WaitTimeout <= 0 {
-		out.WaitTimeout = 5 * time.Second
-	}
-	return out
-}
 
 // Hasher hashes and verifies passwords with instance-scoped concurrency limits.
 type Hasher struct {
@@ -128,6 +74,9 @@ func (h *Hasher) Hash(password string) (string, error) {
 
 // HashContext is Hash with concurrency limiting.
 func (h *Hasher) HashContext(ctx context.Context, password string) (string, error) {
+	if len(password) > MaxPasswordBytes {
+		return "", ErrPasswordTooLong
+	}
 	if err := h.acquire(ctx); err != nil {
 		return "", err
 	}
@@ -149,15 +98,23 @@ func (h *Hasher) Verify(password, encoded string) (ok bool, needsUpgrade bool, e
 // VerifyContext is Verify with concurrency limiting and parameter caps.
 // Malformed argon2id strings, including a hash segment that is not exactly
 // 32 bytes, return ErrMalformedHash without running the KDF.
+//
+// needsUpgrade is true for a matching bcrypt hash and for a matching argon2id
+// hash made with a lower memory or time cost than this Hasher's Config, so the
+// caller can re-hash the password it just saw and raise the cost over time.
 func (h *Hasher) VerifyContext(ctx context.Context, password, encoded string) (ok bool, needsUpgrade bool, err error) {
+	if len(password) > MaxPasswordBytes {
+		return false, false, nil
+	}
 	if err := h.acquire(ctx); err != nil {
 		return false, false, err
 	}
 	defer h.release()
 	switch {
 	case strings.HasPrefix(encoded, "$argon2id$"):
-		ok, err = verifyArgon2id(password, encoded)
-		return ok, false, err
+		var p argonParams
+		ok, p, err = verifyArgon2idParams(password, encoded)
+		return ok, ok && (p.memory < h.cfg.Memory || p.time < h.cfg.Time), err
 	case strings.HasPrefix(encoded, "$2a$") || strings.HasPrefix(encoded, "$2b$") || strings.HasPrefix(encoded, "$2y$"):
 		if err := bcrypt.CompareHashAndPassword([]byte(encoded), []byte(password)); err != nil {
 			return false, false, nil
@@ -208,24 +165,35 @@ func encodeArgon2id(password string, salt []byte, timeCost, memory uint32, threa
 		argon2.Version, memory, timeCost, threads, b64Salt, b64Hash)
 }
 
+// argonParams are the cost parameters a stored hash declares.
+type argonParams struct {
+	memory, time uint32
+}
+
 func verifyArgon2id(password, encoded string) (bool, error) {
+	ok, _, err := verifyArgon2idParams(password, encoded)
+	return ok, err
+}
+
+func verifyArgon2idParams(password, encoded string) (bool, argonParams, error) {
+	var none argonParams
 	parts := strings.Split(encoded, "$")
 	if len(parts) != 6 || parts[1] != "argon2id" {
-		return false, ErrMalformedHash
+		return false, none, ErrMalformedHash
 	}
 	var version int
 	if _, err := fmt.Sscanf(parts[2], "v=%d", &version); err != nil || version != argon2.Version {
-		return false, ErrMalformedHash
+		return false, none, ErrMalformedHash
 	}
 	var memory, timeCost, threads int
 	for _, kv := range strings.Split(parts[3], ",") {
 		key, val, found := strings.Cut(kv, "=")
 		if !found {
-			return false, ErrMalformedHash
+			return false, none, ErrMalformedHash
 		}
 		n, err := strconv.Atoi(val)
 		if err != nil {
-			return false, ErrMalformedHash
+			return false, none, ErrMalformedHash
 		}
 		switch key {
 		case "m":
@@ -237,21 +205,21 @@ func verifyArgon2id(password, encoded string) (bool, error) {
 		}
 	}
 	if memory <= 0 || timeCost <= 0 || threads <= 0 {
-		return false, ErrMalformedHash
+		return false, none, ErrMalformedHash
 	}
 	if memory > maxArgonMemory || timeCost > maxArgonTime || threads > maxArgonThreads {
-		return false, ErrParamsTooLarge
+		return false, none, ErrParamsTooLarge
 	}
 	salt, err := base64.RawStdEncoding.DecodeString(parts[4])
 	if err != nil {
-		return false, ErrMalformedHash
+		return false, none, ErrMalformedHash
 	}
 	want, err := base64.RawStdEncoding.DecodeString(parts[5])
 	if err != nil || len(want) != argonKeyLen {
-		return false, ErrMalformedHash
+		return false, none, ErrMalformedHash
 	}
 	got := argon2.IDKey([]byte(password), salt, uint32(timeCost), uint32(memory), uint8(threads), argonKeyLen)
-	return subtle.ConstantTimeCompare(got, want) == 1, nil
+	return subtle.ConstantTimeCompare(got, want) == 1, argonParams{memory: uint32(memory), time: uint32(timeCost)}, nil
 }
 
 // HashWithSalt is for golden / characterization tests (fixed salt).
@@ -262,4 +230,27 @@ func HashWithSalt(password string, salt []byte) (string, error) {
 	}
 	cfg := DefaultConfig().normalized()
 	return encodeArgon2id(password, salt, cfg.Time, cfg.Memory, cfg.Threads), nil
+}
+
+// dummySalt is a fixed salt for DummyVerify.
+var dummySalt = []byte("pwhash-dummy-slt")
+
+// DummyVerify spends the time and memory of one real verification and returns
+// nothing. Call it when the account does not exist, so a login for an unknown
+// user takes as long as one for a known user and cannot be told apart by timing.
+func (h *Hasher) DummyVerify(ctx context.Context, password string) error {
+	if len(password) > MaxPasswordBytes {
+		password = password[:MaxPasswordBytes]
+	}
+	if err := h.acquire(ctx); err != nil {
+		return err
+	}
+	defer h.release()
+	_ = argon2.IDKey([]byte(password), dummySalt, h.cfg.Time, h.cfg.Memory, h.cfg.Threads, argonKeyLen)
+	return nil
+}
+
+// DummyVerify is Hasher.DummyVerify with DefaultConfig.
+func DummyVerify(ctx context.Context, password string) error {
+	return pkgHasher().DummyVerify(ctx, password)
 }

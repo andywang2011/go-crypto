@@ -2,6 +2,7 @@ package keys
 
 import (
 	"fmt"
+	"sort"
 	"sync"
 )
 
@@ -83,7 +84,7 @@ func (r *Keyring) Add(version string, key []byte) error {
 	return nil
 }
 
-// Versions returns all known version labels.
+// Versions returns all known version labels in sorted order.
 func (r *Keyring) Versions() []string {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
@@ -91,5 +92,6 @@ func (r *Keyring) Versions() []string {
 	for v := range r.keys {
 		out = append(out, v)
 	}
+	sort.Strings(out)
 	return out
 }

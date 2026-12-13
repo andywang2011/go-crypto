@@ -21,20 +21,32 @@ type BlindIndexer struct {
 	Active int
 }
 
+// blindKeySize is the required HMAC key length. A shorter key, and above all an
+// empty one, makes the index guessable offline for low-entropy values such as
+// phone numbers.
+const blindKeySize = 32
+
 // Index returns "b<active>:" + hex(HMAC-SHA256(key, normalized)).
 func (b BlindIndexer) Index(normalized string) (string, error) {
 	key, ok := b.Keys[b.Active]
 	if !ok {
 		return "", fmt.Errorf("field: blind index active version %d missing", b.Active)
 	}
+	if len(key) != blindKeySize {
+		return "", fmt.Errorf("field: blind index key %d must be %d bytes", b.Active, blindKeySize)
+	}
 	return formatBlind(b.Active, hmacHex(key, normalized)), nil
 }
 
 // Candidates returns all versioned indexes plus the legacy unversioned hex for
 // each key (using Active key for legacy to match Cipher.BlindIndex when keys align).
+// Keys that are not 32 bytes are skipped.
 func (b BlindIndexer) Candidates(normalized string) []string {
 	out := make([]string, 0, len(b.Keys)*2)
 	for ver, key := range b.Keys {
+		if len(key) != blindKeySize {
+			continue // never index with a short or empty key
+		}
 		hx := hmacHex(key, normalized)
 		out = append(out, formatBlind(ver, hx))
 		out = append(out, hx) // legacy unversioned form for that key

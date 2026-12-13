@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- `sign.HMACSHA256` with an empty `Key` now returns `ErrEmptyKey` from `Sign` and `Verify`. HMAC with an empty key is a valid MAC that anyone can compute, so a missing secret used to accept forged signatures.
+- `sign.Ed25519Signer` / `Ed25519Verifier` return `ErrInvalidKey` for a key of the wrong length (the standard library panics), and the ECDSA and RSA signers and verifiers return it for a nil key instead of dereferencing it.
+- `sign.RSASigner` / `RSAVerifier` reject RSA keys shorter than `MinRSABits` (2048) with `ErrWeakKey`, and an unknown `RSAMode` with `ErrInvalidKey` instead of silently using PKCS#1 v1.5. **Behaviour change.**
+- `field.BlindIndexer.Index` rejects a key that is not 32 bytes, and `Candidates` skips such keys. An empty key made the blind index an unkeyed hash that can be enumerated for phone numbers and emails.
+- `field.New` now also refuses a `BlindIndexKey` equal to the KEK of a `keys.LocalKEKProvider`; before, only the `field` copy of the type was checked.
+- `pwhash.Hash` rejects passwords longer than `MaxPasswordBytes` (1024) with `ErrPasswordTooLong`; `Verify` reports such a password as not matching. **Behaviour change.**
+
+### Added
+
+- `pwhash.Verify` sets `needsUpgrade` for a matching argon2id hash made with a lower memory or time cost than the Hasher's `Config`, not only for bcrypt, so stored hashes follow a cost increase.
+- `pwhash.DummyVerify` / `Hasher.DummyVerify`: spends the cost of one verification, for the "no such user" branch of a login, so response time does not reveal which accounts exist.
+- `keys.LocalKEKProvider.KEKEquals`.
+- `sign.ErrEmptyKey`, `sign.ErrInvalidKey`, `sign.ErrWeakKey`, `sign.MinRSABits`.
+
+### Changed
+
+- `field.KeyProvider` and `field.LocalKEKProvider` are now aliases of `keys.KeyProvider` and `keys.LocalKEKProvider` (the two copies were identical). Existing code keeps compiling and the wrapped-key format is unchanged; error messages from the KEK provider now start with `keys:` instead of `field:`.
+- `keys.Keyring.Versions` returns the versions sorted instead of in map order.
+
+### Internal
+
+- Files regrouped by responsibility: `field/config.go` (478 lines) is split into `config.go`, `aes_cipher.go`, `envelope.go` and `weakkey.go`; `sign` has one file per algorithm; `pwhash`, `encrypt` and `secret` keep their configuration in `config.go`; `keys/local.go` holds the local KEK provider. No behaviour change from the moves.
+
 ## [0.5.0] - 2026-12-12
 
 ### Security

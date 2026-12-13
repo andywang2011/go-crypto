@@ -1,28 +1,8 @@
-// Package encrypt provides a DI-friendly AES-256-GCM string encryption service
-// with an injected key. Output is base64(nonce || ciphertext || tag).
-//
-// Random 96-bit nonces limit one key to roughly 2^32 messages; rotate the key
-// well before that. For field-level encryption with key rotation use the field
-// subpackage instead.
 package encrypt
 
 import (
-	"errors"
-
 	"github.com/andywang2011/go-crypto/aesgcm"
 )
-
-// KeySize is the required key length in bytes (AES-256).
-const KeySize = 32
-
-// ErrInvalidKeySize is returned when EncryptConfig.Key is not exactly KeySize bytes.
-var ErrInvalidKeySize = errors.New("encrypt: key must be 32 bytes (AES-256)")
-
-// Config holds AES-256-GCM encryption settings.
-type Config struct {
-	// Key is the raw AES-256 key; it must be exactly 32 bytes.
-	Key string
-}
 
 // Service performs AES-256-GCM encrypt/decrypt with an injected key.
 type Service struct {

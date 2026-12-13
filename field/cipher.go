@@ -1,5 +1,7 @@
 package field
 
+import "github.com/andywang2011/go-crypto/keys"
+
 // Cipher provides field encryption, decryption, and blind indexing.
 type Cipher interface {
 	// Encrypt encodes plaintext as a version-prefixed Base64 string bound to
@@ -14,9 +16,5 @@ type Cipher interface {
 
 // KeyProvider wraps and unwraps data-encryption keys (DEK) for envelope encryption.
 // Production implementations call a KMS/HSM; LocalKEKProvider is for development.
-type KeyProvider interface {
-	// Wrap encrypts dek and returns an opaque edek blob.
-	Wrap(dek []byte) (edek []byte, err error)
-	// Unwrap decrypts edek and returns the DEK.
-	Unwrap(edek []byte) (dek []byte, err error)
-}
+// It is the same interface as keys.KeyProvider.
+type KeyProvider = keys.KeyProvider

@@ -6,7 +6,7 @@
 ## 定位
 
 - 根 module `github.com/andywang2011/go-crypto`：密码学原语（aead / aesgcm / encrypt / keys / field / pwhash / sign / pgp / secret / suite）。
-- 嵌套 module `gm/`（国密 SM2/SM3/SM4，`import _ ".../gm"` 注册）：带自己的依赖，需要才引入。
+- 嵌套 module `gm/`（国密 SM3/SM4-GCM（无 SM2），`import _ ".../gm"` 注册）：带自己的依赖，需要才引入。
 - 消费方：go-app-kit（字段加密）、go-auth-kit（密码/令牌）、demo-*。
 
 ## Commands
@@ -25,6 +25,8 @@ go doc ./pwhash
 - 套件重复注册必须报错（`suite`）；`modgraph_test.go` 约束依赖图。
 
 ## 改库规则
+
+- 文件边界（详见 [../docs/GO_LIBS.md](../docs/GO_LIBS.md) “File boundaries”）：各子包 `config.go` 只放 Config/选项/常量；实现按功能分文件（`sign` 一个算法一个文件，`field` 的 envelope、弱密钥检测、cipher 实现各自成文件）；入参/出参类型不另建公共文件。
 
 - 密文/哈希格式、校验语义变更 = 破坏性 → CHANGELOG + major；行为变更 → CHANGELOG + 提醒人打 tag。
 - 根 module 与 `gm` 分开打 tag（`vX.Y.Z` / `gm/vX.Y.Z`）；不碰应用侧 go.mod、不加 replace。
