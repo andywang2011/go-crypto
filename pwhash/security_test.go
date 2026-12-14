@@ -52,13 +52,13 @@ func TestDummyVerifyCostsAboutOneVerification(t *testing.T) {
 	enc, _ := h.Hash("pw")
 	t0 := time.Now()
 	_, _, _ = h.Verify("pw", enc)
-	real := time.Since(t0)
+	realCost := time.Since(t0)
 	t0 = time.Now()
 	if err := h.DummyVerify(context.Background(), "whatever"); err != nil {
 		t.Fatal(err)
 	}
 	dummy := time.Since(t0)
-	if dummy < real/3 {
-		t.Fatalf("dummy (%v) is much cheaper than a real verify (%v): timing leaks account existence", dummy, real)
+	if dummy < realCost/3 {
+		t.Fatalf("dummy (%v) is much cheaper than a real verify (%v): timing leaks account existence", dummy, realCost)
 	}
 }

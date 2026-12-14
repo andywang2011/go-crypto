@@ -1,3 +1,4 @@
+// Package sign provides HMAC, RSA, ECDSA and Ed25519 signers and verifiers with a shared minimum-strength policy.
 package sign
 
 import (

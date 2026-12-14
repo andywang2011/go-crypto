@@ -12,12 +12,15 @@ var (
 	ErrEmptyKey = errors.New("sign: empty key")
 	// ErrInvalidKey is returned for a nil key, a key of the wrong length or an unknown mode.
 	ErrInvalidKey = errors.New("sign: invalid key")
-	// ErrWeakKey is returned for an RSA key shorter than MinRSABits.
+	// ErrWeakKey is returned for an RSA key shorter than MinRSABits or an ECDSA curve smaller than P-256.
 	ErrWeakKey = errors.New("sign: RSA key too short")
 )
 
 // MinRSABits is the smallest RSA modulus Sign and Verify accept (NIST SP 800-131A).
 const MinRSABits = 2048
+
+// MinECDSABits is the smallest curve (P-256) the ECDSA signer and verifier accept.
+const MinECDSABits = 256
 
 // Signer produces a signature over a message.
 type Signer interface {

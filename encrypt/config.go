@@ -1,3 +1,4 @@
+// Package encrypt is an AES-256-GCM string encrypt/decrypt service around an injected key.
 package encrypt
 
 import (

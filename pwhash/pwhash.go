@@ -42,9 +42,15 @@ type Hasher struct {
 	semWait time.Duration
 }
 
-// NewHasher returns a Hasher using cfg (normalized via zero defaults).
+// NewHasher returns a Hasher using cfg (normalized via zero defaults). Cost
+// parameters above the limits Verify enforces are clamped to them, so a Hasher
+// never produces a hash it would refuse to verify; call cfg.Validate first to
+// reject such a Config instead.
 func NewHasher(cfg Config) *Hasher {
 	n := cfg.normalized()
+	n.Memory = min(n.Memory, maxArgonMemory)
+	n.Time = min(n.Time, maxArgonTime)
+	n.Threads = min(n.Threads, maxArgonThreads)
 	return &Hasher{
 		cfg:     n,
 		sem:     make(chan struct{}, n.MaxConcurrent),
@@ -170,13 +176,11 @@ type argonParams struct {
 	memory, time uint32
 }
 
-func verifyArgon2id(password, encoded string) (bool, error) {
-	ok, _, err := verifyArgon2idParams(password, encoded)
-	return ok, err
-}
-
 func verifyArgon2idParams(password, encoded string) (bool, argonParams, error) {
 	var none argonParams
+	if len(encoded) > maxEncodedLen {
+		return false, none, ErrMalformedHash // a real hash is about 100 bytes; do not split or decode megabytes
+	}
 	parts := strings.Split(encoded, "$")
 	if len(parts) != 6 || parts[1] != "argon2id" {
 		return false, none, ErrMalformedHash

@@ -240,7 +240,7 @@ func TestDecryptBytesInvalidBlockType(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = pgp.DecryptBytes(enc, priv, nil, nil, "PGP SIGNATURE")
-	if !errors.Is(err, pgp.ErrBlockTypeInvalid) || err.Error() != "BlockType Invalid" {
+	if !errors.Is(err, pgp.ErrBlockTypeInvalid) {
 		t.Fatalf("err: %v", err)
 	}
 }

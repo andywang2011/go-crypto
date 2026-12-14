@@ -1,3 +1,4 @@
+// Package secret resolves ref:env:, ref:file: and backend references into secret values.
 package secret
 
 // MaxFileBytes is the largest file a ref:file: reference may read. Secrets are

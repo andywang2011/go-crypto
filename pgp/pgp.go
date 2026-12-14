@@ -14,7 +14,7 @@ import (
 
 var (
 	// ErrBlockTypeInvalid is returned when the armor block type does not match.
-	ErrBlockTypeInvalid = errors.New("BlockType Invalid")
+	ErrBlockTypeInvalid = errors.New("pgp: armor block type mismatch")
 	// ErrEmptyKeyring is returned when a supplied key block contains no entities.
 	ErrEmptyKeyring = errors.New("pgp: empty keyring")
 	// ErrNotSigned is returned when the decrypted message carries no signature.

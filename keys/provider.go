@@ -1,3 +1,4 @@
+// Package keys holds key providers (local KEK, keyring) for envelope encryption.
 package keys
 
 import (

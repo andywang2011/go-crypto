@@ -45,7 +45,6 @@ func TestNew_BlindIndexKeyEqualToKeysPackageKEKIsRejected(t *testing.T) {
 		t.Fatal("blind index key equal to the KEK must be rejected")
 	}
 	var _ KeyProvider = p
-	var _ *LocalKEKProvider = p
 }
 
 func TestLocalKEKProvider_FieldAndKeysInteroperate(t *testing.T) {

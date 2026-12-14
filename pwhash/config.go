@@ -1,3 +1,4 @@
+// Package pwhash hashes and verifies passwords with argon2id (bcrypt hashes verify and flag an upgrade).
 package pwhash
 
 import (
@@ -15,6 +16,9 @@ const (
 	maxArgonMemory  = 1024 * 1024 // 1 GiB KiB units → cap at 1GiB
 	maxArgonTime    = 10
 	maxArgonThreads = 16
+
+	// maxEncodedLen bounds a stored hash accepted by Verify.
+	maxEncodedLen = 512
 )
 
 // Config controls argon2id parameters and concurrency for Hash / Verify.
@@ -40,6 +44,16 @@ func DefaultConfig() Config {
 		MaxConcurrent: runtime.NumCPU() * 2,
 		WaitTimeout:   5 * time.Second,
 	}
+}
+
+// Validate reports a Config whose hashes Verify would refuse (parameters above
+// the safety caps), which would lock every user out after the next restart.
+func (c Config) Validate() error {
+	n := c.normalized()
+	if n.Memory > maxArgonMemory || n.Time > maxArgonTime || int(n.Threads) > maxArgonThreads {
+		return ErrParamsTooLarge
+	}
+	return nil
 }
 
 func (c Config) normalized() Config {

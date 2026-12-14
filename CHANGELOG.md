@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- `sign`: ECDSA signer and verifier refuse curves below P-256 (`ErrWeakKey`).
+- `field`: `Encrypt` refuses values above `MaxPlaintextBytes` (1 MiB) and `Decrypt` refuses ciphertexts above the matching length (`ErrTooLarge`).
+- `pwhash`: a stored hash longer than 512 bytes is `ErrMalformedHash` without being split or decoded; `NewHasher` clamps cost parameters to the limits `Verify` enforces (it could produce hashes it then refused), and `Config.Validate` reports such a config.
+- `pgp`: `ErrBlockTypeInvalid` message is now `pgp: armor block type mismatch`.
+- `keys`: documented the KEK wrap-count limit of random 96-bit nonces.
+
+### Security
+
 - `sign.HMACSHA256` with an empty `Key` now returns `ErrEmptyKey` from `Sign` and `Verify`. HMAC with an empty key is a valid MAC that anyone can compute, so a missing secret used to accept forged signatures.
 - `sign.Ed25519Signer` / `Ed25519Verifier` return `ErrInvalidKey` for a key of the wrong length (the standard library panics), and the ECDSA and RSA signers and verifiers return it for a nil key instead of dereferencing it.
 - `sign.RSASigner` / `RSAVerifier` reject RSA keys shorter than `MinRSABits` (2048) with `ErrWeakKey`, and an unknown `RSAMode` with `ErrInvalidKey` instead of silently using PKCS#1 v1.5. **Behaviour change.**

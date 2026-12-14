@@ -88,6 +88,9 @@ func (c *aesCipher) Encrypt(plain []byte, aad string) (string, error) {
 	if aad == "" {
 		return "", ErrMissingAAD
 	}
+	if len(plain) > MaxPlaintextBytes {
+		return "", ErrTooLarge
+	}
 	if c.kp != nil {
 		if c.algID != "" {
 			return c.encryptEnv2(plain, aad)
@@ -101,6 +104,9 @@ func (c *aesCipher) Encrypt(plain []byte, aad string) (string, error) {
 func (c *aesCipher) Decrypt(enc, aad string) ([]byte, error) {
 	if aad == "" {
 		return nil, ErrMissingAAD
+	}
+	if len(enc) > maxCiphertextChars {
+		return nil, ErrTooLarge
 	}
 	version, payload, err := parseVersionAndPayload(enc)
 	if err != nil {

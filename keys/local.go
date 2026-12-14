@@ -11,6 +11,10 @@ import (
 )
 
 // LocalKEKProvider wraps DEKs with AES-256-GCM using a locally held KEK.
+//
+// Every wrap uses a fresh random 96-bit nonce under the same KEK, so rotate the
+// KEK well before 2^32 wraps (with field envelope encryption that is one wrap per
+// stored value); for volume or compliance use a KMS-backed KeyProvider.
 type LocalKEKProvider struct {
 	kek []byte
 }
