@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-15
+
 ### Security
 
 - `golang.org/x/crypto` v0.58.0 → v0.61.0: clears GO-2026-5932 from the module graph (govulncheck found it unreachable from this module's code).
