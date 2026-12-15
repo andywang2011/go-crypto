@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- `golang.org/x/crypto` v0.58.0 → v0.61.0: clears GO-2026-5932 from the module graph (govulncheck found it unreachable from this module's code).
+
 ## [0.6.0] - 2026-12-14
 
 ### Security
@@ -110,7 +114,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Default argon2id time parameter `t` raised from 1 to 2; package-level `Hash`/`Verify` still use `DefaultConfig`. Legacy `t=1` hashes continue to verify.
 
-
 ## [0.2.0] - 2026-11-29
 
 ### Added
@@ -122,7 +125,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `pwhash` argon2id + legacy sha256 + bcrypt verify
 - `sign` HMAC/Ed25519/ECDSA/RSA + CanonicalString
 - `pgp` (from go-libs/cryptox/pgp), `aesgcm`, `encrypt`, `suite` (global; gm reserved)
-
 
 ## [0.1.0] - 2026-11-29
 

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `github.com/emmansun/gmsm` v0.45.4 → v0.45.5; indirect `golang.org/x/crypto` v0.61.0.
+
 ## [0.1.3] - 2026-12-14
 
 ## [0.1.1] - 2026-12-11
