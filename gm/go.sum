@@ -1,5 +1,5 @@
-github.com/andywang2011/go-crypto v0.6.0 h1:aqi3bRB7GrW8nW2wM6kEFFOj1EjiCprpd2aGDjD3mXQ=
-github.com/andywang2011/go-crypto v0.6.0/go.mod h1:jjFxYUHyldD064CyMRws6i1Xg+76iRVTOcrJjmj4Cz4=
+github.com/andywang2011/go-crypto v0.6.1 h1:1NgQph8HitUpMTDx5SRjWSev+KiloEeugo4/SBFgjWo=
+github.com/andywang2011/go-crypto v0.6.1/go.mod h1:W92+Q4aTFgEVx70IXpQA7NJ1ed6UtP+fpI5mt6s0ovw=
 github.com/emmansun/gmsm v0.45.5 h1:Y7sM6hcQgppGKNvWGHcGXPI0xKxU98ktxvPJ7h6XSRc=
 github.com/emmansun/gmsm v0.45.5/go.mod h1:1wuVNp9NKEbJxv9bwHFgQdhv62ztAnUIiDqR8uvMau4=
 golang.org/x/crypto v0.61.0 h1:+NM0C+V6ik1W6g+IfnOCluS/oMe9xRcsUPWL5QRmLqU=

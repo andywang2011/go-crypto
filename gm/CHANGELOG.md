@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-15
+
+Requires go-crypto v0.6.1.
+
 ### Changed
 
 - `github.com/emmansun/gmsm` v0.45.4 → v0.45.5; indirect `golang.org/x/crypto` v0.61.0.
