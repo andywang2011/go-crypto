@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- Added runnable `Example*` coverage for the entry points an application actually calls: `pwhash` (hash and verify, `DummyVerify` for account enumeration, `NewHasher` concurrency bounds), `field` (blind-index lookup, `Context` aad binding, masking), `sign` (`CanonicalV2` as the cross-language signing specification, constant-time verify) and `keys` (envelope wrap/unwrap). One example grew to nine; each asserts its output, so they run as tests.
 - Added `examples/fieldcrypto`, a standalone program covering a scenario the README cannot show in one snippet. It is a separate module with a `replace` onto this checkout, and CI builds and vets it, so it cannot go stale.
 - `README.md` carries the standard badge row (pkg.go.dev, the `test` workflow, the licence), so the published repository states its build and licence status up front.
 - The `Examples` section now states where runnable examples are, rather than asking the reader to go looking in the test files.
