@@ -1,12 +1,12 @@
 ---
-description: go-crypto 库修改约定（密码学原语；gm 为嵌套 module）
+description: Conventions for changing the go-crypto library (cryptographic primitives; gm is a nested module)
 globs:
   - "**/*"
 ---
 
 # go-crypto
 
-事实源 [CLAUDE.md](../../CLAUDE.md)；通用规范 `docs/GO_LIBS.md`。
+Source of truth: [CLAUDE.md](../../CLAUDE.md). General standard: `docs/GO_LIBS.md`.
 
-- 密钥不进日志/`String()`/错误；常量时间比较；不自实现原语。
-- 格式变更 = 破坏性，必须 CHANGELOG。
+- Keys never reach a log, a `String()` or an error. Comparisons are constant time. Never implement a primitive here.
+- A format change is breaking and must go in the CHANGELOG.

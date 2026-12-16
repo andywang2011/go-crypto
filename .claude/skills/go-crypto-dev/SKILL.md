@@ -6,19 +6,20 @@ description: >-
   go-crypto itself or a crypto defect traces back to it. Not for demo-* code that merely calls it.
 ---
 
-# go-crypto 库开发
+# Working on the go-crypto library
 
-事实以 [CLAUDE.md](../../../CLAUDE.md) 为单一事实源；通用规范见 `docs/GO_LIBS.md`。
+[CLAUDE.md](../../../CLAUDE.md) is the single source of truth; the general
+standard is `docs/GO_LIBS.md`.
 
 ## Hard rules
 
-- 不读 env（secret 引用除外）、无单例；密钥不进日志/`String()`/错误。
-- 常量时间比较；不自实现原语；新算法先问人。
-- 格式变更 = 破坏性：CHANGELOG + 提醒人打 tag；不碰应用侧 go.mod。
+- No environment reads (the `secret` reference resolver is the exception) and no singletons. Keys never reach a log, a `String()` or an error.
+- Comparisons are constant time. Never implement a primitive here. Ask before adding an algorithm.
+- A format change is breaking: CHANGELOG, then ask the maintainer to tag. Do not touch the application side's `go.mod`.
 
-## 流程
+## Procedure
 
-1. 读 doc.go + `go doc ./<sub>`。
-2. 实现 + 测试（含已知答案和篡改用例）。
-3. 同步 doc.go / example_test.go / CHANGELOG.md。
-4. `go build ./... && go test -race ./...`，再测 `gm/`。
+1. Read `doc.go` and `go doc ./<subpackage>`.
+2. Implement, with tests — including known-answer vectors and tampering cases.
+3. Keep `doc.go`, `example_test.go` and `CHANGELOG.md` in step.
+4. Run `go build ./... && go test -race ./...`, then the same inside `gm/`.

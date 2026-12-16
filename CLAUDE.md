@@ -1,13 +1,16 @@
-# go-crypto AI 开发上下文
+# go-crypto AI development context
 
-> 单一事实源（中文）。`AGENTS.md` 是指向本文件的符号链接。
-> 下列文件在上游 monorepo 里，不随本仓库发布：仓库总规则（monorepo 根 `AGENTS.md`）、建库/发布规范（`docs/GO_LIBS.md`）、职责索引（`GO_MODULES.md`）。
+> Single source of truth. `AGENTS.md` is a symlink to this file.
+> These files live in the upstream monorepo and are not published with this
+> repository: the repository-wide rules (monorepo root `AGENTS.md`), the library
+> authoring and release standard (`docs/GO_LIBS.md`), and the module index
+> (`GO_MODULES.md`).
 
-## 定位
+## Scope
 
-- 根 module `github.com/andywang2011/go-crypto`：密码学原语（aead / aesgcm / encrypt / keys / field / pwhash / sign / pgp / secret / suite）。
-- 嵌套 module `gm/`（国密 SM3/SM4-GCM（无 SM2），`import _ ".../gm"` 注册）：带自己的依赖，需要才引入。
-- 消费方：go-app-kit（字段加密）、go-auth-kit（密码/令牌）、demo-*。
+- Root module `github.com/andywang2011/go-crypto`: cryptographic primitives — `aead`, `aesgcm`, `encrypt`, `keys` (with `keys/kms`), `field`, `pwhash`, `sign`, `pgp`, `secret`, `suite`.
+- Nested module `gm/`: the Chinese national algorithms SM3 and SM4-GCM (no SM2), registered with `import _ ".../gm"`. It carries its own dependencies, so pull it in only when it is needed.
+- Consumers: go-app-kit (field encryption), go-auth-kit (passwords and tokens), and demo-*.
 
 ## Commands
 
@@ -17,21 +20,20 @@ go build ./... && go test -race ./...
 go doc ./pwhash
 ```
 
-## 设计约束（doc.go 为事实源）
+## Design constraints (doc.go is the source of truth)
 
-- 调用方构造并传入 Config；不读 env（仅 `secret` 的 `env:` / `file:` 引用解析器按引用显式读取）；无 viper / 无包级单例 / 不 import gin、go-app-kit、demo-*。
-- 密钥与口令不进日志、`String()`、`%#v`、错误信息（`encrypt` 的 Key 已私有并脱敏）。
-- 比较一律常量时间；`pwhash` 只接受 bcrypt/argon2 等现行格式，无历史 sha256 兼容。
-- 套件重复注册必须报错（`suite`）；`modgraph_test.go` 约束依赖图。
+- The caller builds and passes `Config`. No environment reads — the one exception is `secret`, whose `env:` and `file:` reference resolver reads explicitly, by reference. No viper, no package-level singletons, and no imports of gin, go-app-kit or demo-*.
+- Keys and passphrases never reach a log, a `String()`, a `%#v` or an error message (`encrypt`'s Key is unexported and redacted).
+- All comparisons are constant time. `pwhash` accepts only current formats such as bcrypt and argon2; there is no legacy sha256 compatibility.
+- Registering a suite twice must fail (`suite`). `modgraph_test.go` constrains the dependency graph.
 
-## 改库规则
+## Rules for changing this library
 
-- 文件边界（详见 `docs/GO_LIBS.md` “File boundaries”）：各子包 `config.go` 只放 Config/选项/常量；实现按功能分文件（`sign` 一个算法一个文件，`field` 的 envelope、弱密钥检测、cipher 实现各自成文件）；入参/出参类型不另建公共文件。
+- File boundaries (see `docs/GO_LIBS.md`, "File boundaries"): each subpackage's `config.go` holds only Config, options and constants; implementations are split by feature — one algorithm per file in `sign`, and separate files in `field` for the envelope, weak-key detection and the cipher implementation. Request and response types do not get a shared file of their own.
+- A change to a ciphertext or hash format, or to verification semantics, is breaking → CHANGELOG plus a major version. A behaviour change → CHANGELOG, then ask the maintainer to tag.
+- The root module and `gm` are tagged separately (`vX.Y.Z` and `gm/vX.Y.Z`). Do not touch the application side's `go.mod` and do not add a `replace`.
+- Ask before adding an algorithm. Never implement a low-level primitive here — use the standard library or `x/crypto`.
 
-- 密文/哈希格式、校验语义变更 = 破坏性 → CHANGELOG + major；行为变更 → CHANGELOG + 提醒人打 tag。
-- 根 module 与 `gm` 分开打 tag（`vX.Y.Z` / `gm/vX.Y.Z`）；不碰应用侧 go.mod、不加 replace。
-- 新算法先问人；不自实现底层原语，用标准库 / x/crypto。
-
-## 文档索引
+## Document index
 
 [doc.go](doc.go) · [README.md](README.md) · [CHANGELOG.md](CHANGELOG.md) · example_test.go · `docs/GO_LIBS.md`
