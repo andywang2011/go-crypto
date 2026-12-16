@@ -33,6 +33,7 @@ go doc ./pwhash
 - A change to a ciphertext or hash format, or to verification semantics, is breaking → CHANGELOG plus a major version. A behaviour change → CHANGELOG, then ask the maintainer to tag.
 - The root module and `gm` are tagged separately (`vX.Y.Z` and `gm/vX.Y.Z`). Do not touch the application side's `go.mod` and do not add a `replace`.
 - Ask before adding an algorithm. Never implement a low-level primitive here — use the standard library or `x/crypto`.
+- `examples/` is a separate module with a `replace` onto this checkout, and CI builds and vets it. A change to the API used by `examples/fieldcrypto` must update that program in the same commit, or CI fails. Verify with `cd examples && go vet ./... && go run ./fieldcrypto`.
 
 ## Document index
 

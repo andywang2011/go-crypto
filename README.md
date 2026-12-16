@@ -3,6 +3,7 @@
 Cryptographic primitives: AEAD registry, key wrapping, and field encryption.
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/andywang2011/go-crypto.svg)](https://pkg.go.dev/github.com/andywang2011/go-crypto)
+[![test](https://github.com/andywang2011/go-crypto/actions/workflows/test.yml/badge.svg)](https://github.com/andywang2011/go-crypto/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ## Install
@@ -57,11 +58,17 @@ func loadKey(name string) []byte {
 
 ## Examples
 
-See package docs and `*_test.go` / `Example*` functions.
+Each directory under [`examples/`](examples) is a standalone program:
+
+| Example | What it shows |
+|---|---|
+| [`fieldcrypto/`](examples/fieldcrypto) | the lifecycle of an encrypted column: encrypt on write, look up by blind index, decrypt on read, and rotate the key without re-encrypting every row |
 
 ```bash
-go test ./...
+cd examples && go run ./fieldcrypto
 ```
+
+`example_test.go` additionally carries the compiled examples that render on pkg.go.dev.
 
 ## License
 
