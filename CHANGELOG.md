@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-16
+
 ### Documentation
 
 - Added runnable `Example*` coverage for the entry points an application actually calls: `pwhash` (hash and verify, `DummyVerify` for account enumeration, `NewHasher` concurrency bounds), `field` (blind-index lookup, `Context` aad binding, masking), `sign` (`CanonicalV2` as the cross-language signing specification, constant-time verify) and `keys` (envelope wrap/unwrap). One example grew to nine; each asserts its output, so they run as tests.
