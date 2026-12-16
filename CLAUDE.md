@@ -1,10 +1,10 @@
 # go-crypto AI development context
 
 > Single source of truth. `AGENTS.md` is a symlink to this file.
-> These files live in the upstream monorepo and are not published with this
-> repository: the repository-wide rules (monorepo root `AGENTS.md`), the library
-> authoring and release standard (`docs/GO_LIBS.md`), and the module index
-> (`GO_MODULES.md`).
+> This repository is self-contained: every rule that binds a change to it is in
+> this file, in [CONTRIBUTING.md](CONTRIBUTING.md) and in [doc.go](doc.go). The
+> monorepo this library is developed in holds a wider authoring standard and a
+> module index, but neither is published here and nothing here depends on them.
 
 ## Scope
 
@@ -29,7 +29,7 @@ go doc ./pwhash
 
 ## Rules for changing this library
 
-- File boundaries (see `docs/GO_LIBS.md`, "File boundaries"): each subpackage's `config.go` holds only Config, options and constants; implementations are split by feature — one algorithm per file in `sign`, and separate files in `field` for the envelope, weak-key detection and the cipher implementation. Request and response types do not get a shared file of their own.
+- File boundaries (one file, one job): each subpackage's `config.go` holds only Config, options and constants; implementations are split by feature — one algorithm per file in `sign`, and separate files in `field` for the envelope, weak-key detection and the cipher implementation. Request and response types do not get a shared file of their own.
 - A change to a ciphertext or hash format, or to verification semantics, is breaking → CHANGELOG plus a major version. A behaviour change → CHANGELOG, then ask the maintainer to tag.
 - The root module and `gm` are tagged separately (`vX.Y.Z` and `gm/vX.Y.Z`). Do not touch the application side's `go.mod` and do not add a `replace`.
 - Ask before adding an algorithm. Never implement a low-level primitive here — use the standard library or `x/crypto`.
@@ -37,4 +37,4 @@ go doc ./pwhash
 
 ## Document index
 
-[doc.go](doc.go) · [README.md](README.md) · [CHANGELOG.md](CHANGELOG.md) · example_test.go · `docs/GO_LIBS.md`
+[doc.go](doc.go) · [README.md](README.md) · [CHANGELOG.md](CHANGELOG.md) · example_test.go · [CONTRIBUTING.md](CONTRIBUTING.md)
