@@ -3,8 +3,8 @@ module github.com/andywang2011/go-crypto/gm
 go 1.27.5
 
 require (
-	github.com/andywang2011/go-crypto v0.6.1
-	github.com/emmansun/gmsm v0.45.5
+	github.com/andywang2011/go-crypto v0.6.2
+	github.com/emmansun/gmsm v0.45.6
 )
 
 require (
